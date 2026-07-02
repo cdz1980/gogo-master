@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="80dp"
+    android:height="80dp"
+    android:viewportWidth="80"
+    android:viewportHeight="80">
+
+    <!-- 透明背景 -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M0,0 L80,0 L80,80 L0,80 Z" />
+
+    <!-- 黑色外圈 -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#000000"
+        android:strokeWidth="3"
+        android:pathData="M40,3 A37,37 0,1,1 39.999,3" />
+
+    <!-- 十字准线 - 水平线（左右两条在中心断开一小段） -->
+    <path
+        android:strokeColor="#FF0000"
+        android:strokeWidth="2"
+        android:pathData="M4,40 L36,40 M44,40 L76,40" />
+
+    <!-- 十字准线 - 垂直线（上下两条在中心断开一小段） -->
+    <path
+        android:strokeColor="#FF0000"
+        android:strokeWidth="2"
+        android:pathData="M40,4 L40,36 M40,44 L40,76" />
+
+    <!-- 中心实心红点（4x4像素） -->
+    <path
+        android:fillColor="#FF0000"
+        android:pathData="M38,38 h4 v4 h-4 Z" />
+
+</vector>

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:padding="8dp"
+    android:gravity="center_vertical">
+
+    <TextView
+        android:id="@+id/tv_point_index"
+        android:layout_width="40dp"
+        android:layout_height="wrap_content"
+        android:text="1."
+        android:textSize="14sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tv_point_coord"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:text="0,0"
+        android:textSize="14sp" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="延迟:"
+        android:textSize="12sp"
+        android:textColor="#666666" />
+
+    <EditText
+        android:id="@+id/et_point_delay"
+        android:layout_width="70dp"
+        android:layout_height="wrap_content"
+        android:inputType="number"
+        android:text="1000"
+        android:textSize="12sp"
+        android:padding="4dp"
+        android:background="@android:drawable/editbox_background" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="ms"
+        android:textSize="12sp"
+        android:layout_marginEnd="8dp" />
+
+    <Button
+        android:id="@+id/btn_delete_point"
+        android:layout_width="50dp"
+        android:layout_height="32dp"
+        android:text="删除"
+        android:textSize="11sp"
+        android:backgroundTint="#F44336" />
+
+</LinearLayout>

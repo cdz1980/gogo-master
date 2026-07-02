@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:padding="12dp"
+    android:background="?android:attr/selectableItemBackground">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+        <TextView
+            android:id="@+id/tv_group_name"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="组名称"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/tv_group_info"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="0个点 | 循环间隔:0秒"
+            android:textSize="12sp"
+            android:textColor="#666666"
+            android:layout_marginTop="4dp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btn_select"
+            android:layout_width="60dp"
+            android:layout_height="36dp"
+            android:text="选择"
+            android:textSize="12sp"
+            android:backgroundTint="#2196F3"
+            android:layout_marginEnd="4dp" />
+
+        <Button
+            android:id="@+id/btn_edit"
+            android:layout_width="60dp"
+            android:layout_height="36dp"
+            android:text="编辑"
+            android:textSize="12sp"
+            android:backgroundTint="#FF9800"
+            android:layout_marginEnd="4dp" />
+
+        <Button
+            android:id="@+id/btn_delete"
+            android:layout_width="60dp"
+            android:layout_height="36dp"
+            android:text="删除"
+            android:textSize="12sp"
+            android:backgroundTint="#F44336" />
+    </LinearLayout>
+
+</LinearLayout>

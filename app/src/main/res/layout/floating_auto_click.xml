@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/floating_bg"
+    android:padding="8dp"
+    android:elevation="10dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="自动连点"
+        android:textColor="#FFFFFF"
+        android:textSize="12sp"
+        android:gravity="center"
+        android:layout_marginBottom="4dp"/>
+
+    <TextView
+        android:id="@+id/tv_sequence_info"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="目标:20/秒"
+        android:textColor="#88AAAAAA"
+        android:textSize="10sp"
+        android:gravity="center"/>
+
+    <TextView
+        android:id="@+id/tv_progress"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="0"
+        android:textColor="#FFD700"
+        android:textSize="11sp"
+        android:gravity="center"
+        android:layout_marginBottom="4dp"/>
+
+    <!-- 多点循环选择 -->
+    <Spinner
+        android:id="@+id/spinner_group"
+        android:layout_width="match_parent"
+        android:layout_height="30dp"
+        android:background="@android:drawable/editbox_dropdown_dark_frame"
+        android:textSize="10sp"
+        android:layout_marginBottom="4dp"/>
+
+    <Button
+        android:id="@+id/btn_start"
+        android:layout_width="match_parent"
+        android:layout_height="35dp"
+        android:text="开始"
+        android:textSize="11sp"
+        android:background="@drawable/button_bg_green"
+        android:layout_marginBottom="3dp"/>
+
+    <Button
+        android:id="@+id/btn_start_group"
+        android:layout_width="match_parent"
+        android:layout_height="35dp"
+        android:text="循环"
+        android:textSize="11sp"
+        android:background="@drawable/button_bg_purple"
+        android:layout_marginBottom="3dp"/>
+
+    <Button
+        android:id="@+id/btn_record_mode"
+        android:layout_width="match_parent"
+        android:layout_height="35dp"
+        android:text="录制模式"
+        android:textSize="11sp"
+        android:background="@drawable/button_bg_orange"
+        android:layout_marginBottom="3dp"/>
+
+    <!-- 录制状态区域：录制模式下显示 -->
+    <TextView
+        android:id="@+id/tv_record_count"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="已记录: 0 个点"
+        android:textColor="#00FF00"
+        android:textSize="11sp"
+        android:gravity="center"
+        android:visibility="gone"
+        android:layout_marginBottom="3dp"/>
+
+    <Button
+        android:id="@+id/btn_record_point"
+        android:layout_width="match_parent"
+        android:layout_height="35dp"
+        android:text="记录坐标"
+        android:textSize="11sp"
+        android:background="@drawable/button_bg_blue"
+        android:visibility="gone"
+        android:layout_marginBottom="3dp"/>
+
+    <Button
+        android:id="@+id/btn_undo_point"
+        android:layout_width="match_parent"
+        android:layout_height="35dp"
+        android:text="撤销"
+        android:textSize="11sp"
+        android:background="@drawable/button_bg_red"
+        android:visibility="gone"
+        android:layout_marginBottom="3dp"/>
+
+    <Button
+        android:id="@+id/btn_finish_record"
+        android:layout_width="match_parent"
+        android:layout_height="35dp"
+        android:text="完成录制"
+        android:textSize="11sp"
+        android:background="@drawable/button_bg_green"
+        android:visibility="gone"
+        android:layout_marginBottom="3dp"/>
+
+    <Button
+        android:id="@+id/btn_settings"
+        android:layout_width="match_parent"
+        android:layout_height="35dp"
+        android:text="设置"
+        android:textSize="11sp"
+        android:background="@drawable/button_bg_blue"
+        android:layout_marginBottom="3dp"/>
+
+    <Button
+        android:id="@+id/btn_close"
+        android:layout_width="match_parent"
+        android:layout_height="35dp"
+        android:text="关闭"
+        android:textSize="11sp"
+        android:background="@drawable/button_bg_gray"/>
+
+    <TextView
+        android:id="@+id/tv_temp_message"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text=""
+        android:textColor="#00FF00"
+        android:textSize="10sp"
+        android:gravity="center"
+        android:layout_marginTop="3dp"
+        android:visibility="gone"/>
+
+</LinearLayout>
