@@ -31,6 +31,6 @@
 -dontwarn org.openjsse.**
 
 # Xposed 模块入口不混淆
--keep class com.zcshou.xposed.** { *; }
+-keep class com.shangban.gogogo.xposed.** { *; }
 -keep class de.robv.android.xposed.** { *; }
 -dontwarn de.robv.android.xposed.**

@@ -76,7 +76,7 @@ android {
         includeInApk false
         includeInBundle false
     }
-    namespace 'com.zcshou'
+    namespace 'com.shangban.gogogo'
 //    lintOptions {
 //        checkReleaseBuilds false
 //        // Or, if you prefer, you can continue to check for errors in release builds,
