@@ -172,80 +172,54 @@ public class GoUtils {
         return sdf.format(new Date(Long.parseLong(seconds + "000")));
     }
 
-    //提醒开启位置模拟的弹框
-    public static  void showEnableMockLocationDialog(Context context) {
+    // 统一的设置跳转弹框（消除多个 showXxxDialog 的重复结构）
+    private static void showSettingsDialog(Context context, String title, String message,
+                                           String positiveText, String negativeText, Intent intent) {
         new AlertDialog.Builder(context)
-                .setTitle("启用位置模拟")//这里是表头的内容
-                .setMessage("请在\"开发者选项→选择模拟位置信息应用\"中进行设置")//这里是中间显示的具体信息
-                .setPositiveButton("设置",(dialog, which) -> {
+                .setTitle(title)
+                .setMessage(message)
+                .setPositiveButton(positiveText, (dialog, which) -> {
                     try {
-                        Intent intent = new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS);
-                        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                        context.startActivity(intent);
+                        if (intent != null) {
+                            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                            context.startActivity(intent);
+                        }
                     } catch (Exception e) {
                         e.printStackTrace();
                     }
                 })
-                .setNegativeButton("取消",(dialog, which) -> {
+                .setNegativeButton(negativeText, (dialog, which) -> {
                 })
                 .show();
+    }
+
+    //提醒开启位置模拟的弹框
+    public static void showEnableMockLocationDialog(Context context) {
+        showSettingsDialog(context, "启用位置模拟",
+                "请在\"开发者选项→选择模拟位置信息应用\"中进行设置",
+                "设置", "取消",
+                new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
     }
 
     //提醒开启悬浮窗的弹框
-    public static  void showEnableFloatWindowDialog(Context context) {
-        new AlertDialog.Builder(context)
-                .setTitle("启用悬浮窗")//这里是表头的内容
-                .setMessage("为了模拟定位的稳定性，建议开启\"显示悬浮窗\"选项")//这里是中间显示的具体信息
-                .setPositiveButton("设置",(dialog, which) -> {
-                    try {
-                        Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + context.getPackageName()));
-                        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                        context.startActivity(intent);
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                    }
-                })
-                .setNegativeButton("取消", (dialog, which) -> {
-
-                })
-                .show();
+    public static void showEnableFloatWindowDialog(Context context) {
+        showSettingsDialog(context, "启用悬浮窗",
+                "为了模拟定位的稳定性，建议开启\"显示悬浮窗\"选项",
+                "设置", "取消",
+                new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + context.getPackageName())));
     }
 
     //显示开启GPS的提示
-    public static  void showEnableGpsDialog(Context context) {
-        new AlertDialog.Builder(context)
-                .setTitle("启用定位服务")//这里是表头的内容
-                .setMessage("是否开启 GPS 定位服务?")//这里是中间显示的具体信息
-                .setPositiveButton("确定",(dialog, which) -> {
-                    try {
-                        Intent intent = new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS);
-                        context.startActivity(intent);
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                    }
-                })
-                .setNegativeButton("取消",(dialog, which) -> {
-
-                })
-                .show();
+    public static void showEnableGpsDialog(Context context) {
+        showSettingsDialog(context, "启用定位服务", "是否开启 GPS 定位服务?",
+                "确定", "取消", new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
     }
 
-    // 提醒开启位置模拟的弹框
-    public static  void showDisableWifiDialog(Context context) {
-        new AlertDialog.Builder(context)
-                .setTitle("警告")
-                .setMessage("开启 WIFI 后（即使没有连接热点）将导致定位闪回真实位置。建议关闭 WIFI，使用移动流量进行游戏！")
-                .setPositiveButton("去关闭",(dialog, which) -> {
-                    try {
-                        Intent intent = new Intent(Settings.ACTION_WIFI_SETTINGS);
-                        context.startActivity(intent);
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                    }
-                })
-                .setNegativeButton("忽略",(dialog, which) -> {
-                })
-                .show();
+    // 提醒关闭 WIFI 的弹框
+    public static void showDisableWifiDialog(Context context) {
+        showSettingsDialog(context, "警告",
+                "开启 WIFI 后（即使没有连接热点）将导致定位闪回真实位置。建议关闭 WIFI，使用移动流量进行游戏！",
+                "去关闭", "忽略", new Intent(Settings.ACTION_WIFI_SETTINGS));
     }
 
     public static  void DisplayToast(Context context, String str) {

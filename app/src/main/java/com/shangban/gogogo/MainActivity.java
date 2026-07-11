@@ -748,15 +748,15 @@ public class MainActivity extends BaseActivity {
 
     // 获取图片真实路径的辅助方法
     private String getImagePathFromUri(Uri uri) {
-        String filePath = null;
         String[] projection = {MediaStore.Images.Media.DATA};
-        Cursor cursor = getContentResolver().query(uri, projection, null, null, null);
-        if (cursor != null && cursor.moveToFirst()) {
-            int columnIndex = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DATA);
-            filePath = cursor.getString(columnIndex);
-            cursor.close();
+        // 使用 try-with-resources，确保 Cursor 在任何情况下都会关闭，避免资源泄漏
+        try (Cursor cursor = getContentResolver().query(uri, projection, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                int columnIndex = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DATA);
+                return cursor.getString(columnIndex);
+            }
         }
-        return filePath;
+        return null;
     }
 
     private static final int PERMISSION_REQUEST_LOCATION = 101;
@@ -1327,6 +1327,18 @@ public class MainActivity extends BaseActivity {
         return data;
     }
 
+    // 构造位置历史插表参数（消除多处重复的 ContentValues 填充）
+    private ContentValues buildLocationValues(String locationName, double[] latLng, double lng, double lat) {
+        ContentValues values = new ContentValues();
+        values.put(DataBaseHistoryLocation.DB_COLUMN_LOCATION, locationName);
+        values.put(DataBaseHistoryLocation.DB_COLUMN_LONGITUDE_WGS84, String.valueOf(latLng[0]));
+        values.put(DataBaseHistoryLocation.DB_COLUMN_LATITUDE_WGS84, String.valueOf(latLng[1]));
+        values.put(DataBaseHistoryLocation.DB_COLUMN_TIMESTAMP, System.currentTimeMillis() / 1000);
+        values.put(DataBaseHistoryLocation.DB_COLUMN_LONGITUDE_CUSTOM, Double.toString(lng));
+        values.put(DataBaseHistoryLocation.DB_COLUMN_LATITUDE_CUSTOM, Double.toString(lat));
+        return values;
+    }
+
     // 记录请求的位置信息
     void recordCurrentLocation(double lng, double lat) {
         //参数坐标系：bd09
@@ -1343,16 +1355,7 @@ public class MainActivity extends BaseActivity {
             public void onFailure(@NonNull Call call, @NonNull IOException e) {
                 //http 请求失败
                 XLog.e("HTTP: HTTP GET FAILED");
-                //插表参数
-                ContentValues contentValues = new ContentValues();
-                contentValues.put(DataBaseHistoryLocation.DB_COLUMN_LOCATION, mMarkName);
-                contentValues.put(DataBaseHistoryLocation.DB_COLUMN_LONGITUDE_WGS84, String.valueOf(latLng[0]));
-                contentValues.put(DataBaseHistoryLocation.DB_COLUMN_LATITUDE_WGS84, String.valueOf(latLng[1]));
-                contentValues.put(DataBaseHistoryLocation.DB_COLUMN_TIMESTAMP, System.currentTimeMillis() / 1000);
-                contentValues.put(DataBaseHistoryLocation.DB_COLUMN_LONGITUDE_CUSTOM, Double.toString(lng));
-                contentValues.put(DataBaseHistoryLocation.DB_COLUMN_LATITUDE_CUSTOM, Double.toString(lat));
-
-                DataBaseHistoryLocation.saveHistoryLocation(mLocationHistoryDB, contentValues);
+                DataBaseHistoryLocation.saveHistoryLocation(mLocationHistoryDB, buildLocationValues(mMarkName, latLng, lng, lat));
             }
 
             @Override
@@ -1367,38 +1370,13 @@ public class MainActivity extends BaseActivity {
                         if (Integer.parseInt(getRetJson.getString("status")) == 0) {
                             JSONObject posInfoJson = getRetJson.getJSONObject("result");
                             String formatted_address = posInfoJson.getString("formatted_address");
-                            //插表参数
-                            ContentValues contentValues = new ContentValues();
-                            contentValues.put(DataBaseHistoryLocation.DB_COLUMN_LOCATION, formatted_address);
-                            contentValues.put(DataBaseHistoryLocation.DB_COLUMN_LONGITUDE_WGS84, String.valueOf(latLng[0]));
-                            contentValues.put(DataBaseHistoryLocation.DB_COLUMN_LATITUDE_WGS84, String.valueOf(latLng[1]));
-                            contentValues.put(DataBaseHistoryLocation.DB_COLUMN_TIMESTAMP, System.currentTimeMillis() / 1000);
-                            contentValues.put(DataBaseHistoryLocation.DB_COLUMN_LONGITUDE_CUSTOM, Double.toString(lng));
-                            contentValues.put(DataBaseHistoryLocation.DB_COLUMN_LATITUDE_CUSTOM, Double.toString(lat));
-                            DataBaseHistoryLocation.saveHistoryLocation(mLocationHistoryDB, contentValues);
+                            DataBaseHistoryLocation.saveHistoryLocation(mLocationHistoryDB, buildLocationValues(formatted_address, latLng, lng, lat));
                         } else {
-                            ContentValues contentValues = new ContentValues();
-                            // contentValues.put(DataBaseHistoryLocation.DB_COLUMN_LOCATION, getResources().getString(R.string.history_location_default_name));
-                            contentValues.put(DataBaseHistoryLocation.DB_COLUMN_LOCATION, mMarkName);
-                            contentValues.put(DataBaseHistoryLocation.DB_COLUMN_LONGITUDE_WGS84, String.valueOf(latLng[0]));
-                            contentValues.put(DataBaseHistoryLocation.DB_COLUMN_LATITUDE_WGS84, String.valueOf(latLng[1]));
-                            contentValues.put(DataBaseHistoryLocation.DB_COLUMN_TIMESTAMP, System.currentTimeMillis() / 1000);
-                            contentValues.put(DataBaseHistoryLocation.DB_COLUMN_LONGITUDE_CUSTOM, Double.toString(lng));
-                            contentValues.put(DataBaseHistoryLocation.DB_COLUMN_LATITUDE_CUSTOM, Double.toString(lat));
-                            DataBaseHistoryLocation.saveHistoryLocation(mLocationHistoryDB, contentValues);
+                            DataBaseHistoryLocation.saveHistoryLocation(mLocationHistoryDB, buildLocationValues(mMarkName, latLng, lng, lat));
                         }
                     } catch (JSONException e) {
                         XLog.e("JSON: resolve json error");
-                        //插表参数
-                        ContentValues contentValues = new ContentValues();
-                        // contentValues.put(DataBaseHistoryLocation.DB_COLUMN_LOCATION, getResources().getString(R.string.history_location_default_name));
-                        contentValues.put(DataBaseHistoryLocation.DB_COLUMN_LOCATION, mMarkName);
-                        contentValues.put(DataBaseHistoryLocation.DB_COLUMN_LONGITUDE_WGS84, String.valueOf(latLng[0]));
-                        contentValues.put(DataBaseHistoryLocation.DB_COLUMN_LATITUDE_WGS84, String.valueOf(latLng[1]));
-                        contentValues.put(DataBaseHistoryLocation.DB_COLUMN_TIMESTAMP, System.currentTimeMillis() / 1000);
-                        contentValues.put(DataBaseHistoryLocation.DB_COLUMN_LONGITUDE_CUSTOM, Double.toString(lng));
-                        contentValues.put(DataBaseHistoryLocation.DB_COLUMN_LATITUDE_CUSTOM, Double.toString(lat));
-                        DataBaseHistoryLocation.saveHistoryLocation(mLocationHistoryDB, contentValues);
+                        DataBaseHistoryLocation.saveHistoryLocation(mLocationHistoryDB, buildLocationValues(mMarkName, latLng, lng, lat));
                     }
                 }
             }
@@ -1535,14 +1513,7 @@ public class MainActivity extends BaseActivity {
                 GoUtils.DisplayToast(this,getResources().getString(R.string.app_search_null));
             } else {
                 List<Map<String, Object>> data = getMapList(suggestionResult);
-
-                SimpleAdapter simAdapt = new SimpleAdapter(
-                        MainActivity.this,
-                        data,
-                        R.layout.search_poi_item,
-                        new String[] {POI_NAME, POI_ADDRESS, POI_LONGITUDE, POI_LATITUDE}, // 与下面数组元素要一一对应
-                        new int[] {R.id.poi_name, R.id.poi_address, R.id.poi_longitude, R.id.poi_latitude});
-                mSearchList.setAdapter(simAdapt);
+                mSearchList.setAdapter(buildPoiAdapter(MainActivity.this, data));
                 // mSearchList.setVisibility(View.VISIBLE);
                 mSearchLayout.setVisibility(View.VISIBLE);
             }
@@ -1550,7 +1521,7 @@ public class MainActivity extends BaseActivity {
     }
 
     @NonNull
-    private static List<Map<String, Object>> getMapList(SuggestionResult suggestionResult) {
+    public static List<Map<String, Object>> getMapList(SuggestionResult suggestionResult) {
         List<Map<String, Object>> data = new ArrayList<>();
         int retCnt = suggestionResult.getAllSuggestions().size();
 
@@ -1567,6 +1538,17 @@ public class MainActivity extends BaseActivity {
             data.add(poiItem);
         }
         return data;
+    }
+
+    // 构造搜索建议列表适配器（消除 MainActivity 与 JoyStick 中的重复代码）
+    @NonNull
+    public static SimpleAdapter buildPoiAdapter(Context context, List<Map<String, Object>> data) {
+        return new SimpleAdapter(
+                context,
+                data,
+                R.layout.search_poi_item,
+                new String[] {POI_NAME, POI_ADDRESS, POI_LONGITUDE, POI_LATITUDE}, // 与下面数组元素要一一对应
+                new int[] {R.id.poi_name, R.id.poi_address, R.id.poi_longitude, R.id.poi_latitude});
     }
 
 
