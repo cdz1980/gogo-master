@@ -1,5 +1,4 @@
 ﻿package com.shangban.gogogo.autoclick;
-
 import android.accessibilityservice.AccessibilityService;
 import android.os.Handler;
 import android.os.Looper;
