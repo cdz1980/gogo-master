@@ -746,16 +746,10 @@ public class AutoClickService extends AccessibilityService {
     private void performOneClick() {
         if (!isRunning) return;
 
-        int offsetX = randomOffset > 0 ? random.nextInt(randomOffset * 2 + 1) - randomOffset : 0;
-        int offsetY = randomOffset > 0 ? random.nextInt(randomOffset * 2 + 1) - randomOffset : 0;
-        int finalX = clickPoint.x + offsetX + manualOffsetX;
-        int finalY = clickPoint.y + offsetY + manualOffsetY;
+        int finalX = clickPoint.x + nextRandomOffset() + manualOffsetX;
+        int finalY = clickPoint.y + nextRandomOffset() + manualOffsetY;
 
-        int actualDuration = touchDuration;
-        if (touchDurationVariance > 0) {
-            actualDuration = touchDuration + random.nextInt(touchDurationVariance * 2 + 1) - touchDurationVariance;
-        }
-        actualDuration = Math.max(30, Math.min(80, actualDuration));
+        int actualDuration = computeTouchDuration();
 
         performClick(finalX, finalY, actualDuration, () -> {
             continuousClickCount.incrementAndGet();
@@ -767,6 +761,20 @@ public class AutoClickService extends AccessibilityService {
                 mainHandler.post(() -> Toast.makeText(AutoClickService.this, "已完成" + executeCount + "次", Toast.LENGTH_SHORT).show());
             }
         });
+    }
+
+    // 生成一次随机点击偏移（范围 [-randomOffset, randomOffset]），消除多处重复计算
+    private int nextRandomOffset() {
+        return randomOffset > 0 ? random.nextInt(randomOffset * 2 + 1) - randomOffset : 0;
+    }
+
+    // 计算本次触摸时长：叠加随机方差后钳制到 [30, 80] ms，消除多处重复计算
+    private int computeTouchDuration() {
+        int duration = touchDuration;
+        if (touchDurationVariance > 0) {
+            duration = touchDuration + random.nextInt(touchDurationVariance * 2 + 1) - touchDurationVariance;
+        }
+        return Math.max(30, Math.min(80, duration));
     }
 
     private void startFrequencyStats() {
@@ -905,16 +913,10 @@ public class AutoClickService extends AccessibilityService {
 
         ClickPoint point = points.get(currentGroupPointIndex);
 
-        int offsetX = randomOffset > 0 ? random.nextInt(randomOffset * 2 + 1) - randomOffset : 0;
-        int offsetY = randomOffset > 0 ? random.nextInt(randomOffset * 2 + 1) - randomOffset : 0;
-        int finalX = point.getX() + offsetX + manualOffsetX;
-        int finalY = point.getY() + offsetY + manualOffsetY;
+        int finalX = point.getX() + nextRandomOffset() + manualOffsetX;
+        int finalY = point.getY() + nextRandomOffset() + manualOffsetY;
 
-        int duration = touchDuration;
-        if (touchDurationVariance > 0) {
-            duration = touchDuration + random.nextInt(touchDurationVariance * 2 + 1) - touchDurationVariance;
-        }
-        duration = Math.max(30, Math.min(80, duration));
+        int duration = computeTouchDuration();
 
         performClick(finalX, finalY, duration, () -> {
             currentGroupPointIndex++;

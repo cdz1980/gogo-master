@@ -666,6 +666,12 @@ public class MainActivity extends BaseActivity {
      * 从Uri获取真实路径（仅Android 15需要）
      */
     private String getPublicPathFromUri(Uri uri) {
+        String path = queryImageDataColumn(uri);
+        return path != null ? path : uri.getPath();
+    }
+
+    /** 从 Uri 查询 MediaStore DATA 列（图片真实路径），失败或不存在时返回 null */
+    private String queryImageDataColumn(Uri uri) {
         try (Cursor cursor = getContentResolver().query(uri,
                 new String[]{MediaStore.Images.Media.DATA}, null, null, null)) {
             if (cursor != null && cursor.moveToFirst()) {
@@ -674,7 +680,7 @@ public class MainActivity extends BaseActivity {
         } catch (Exception e) {
             Log.e("PathHelper", "获取路径失败", e);
         }
-        return uri.getPath();
+        return null;
     }
 
     /**
@@ -727,15 +733,7 @@ public class MainActivity extends BaseActivity {
 
     // 获取图片真实路径的辅助方法
     private String getImagePathFromUri(Uri uri) {
-        String[] projection = {MediaStore.Images.Media.DATA};
-        // 使用 try-with-resources，确保 Cursor 在任何情况下都会关闭，避免资源泄漏
-        try (Cursor cursor = getContentResolver().query(uri, projection, null, null, null)) {
-            if (cursor != null && cursor.moveToFirst()) {
-                int columnIndex = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DATA);
-                return cursor.getString(columnIndex);
-            }
-        }
-        return null;
+        return queryImageDataColumn(uri);
     }
 
     private static final int PERMISSION_REQUEST_LOCATION = 101;
