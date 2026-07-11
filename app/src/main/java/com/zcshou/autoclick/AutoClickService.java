@@ -581,11 +581,7 @@ public class AutoClickService extends AccessibilityService {
 
         android.app.AlertDialog dialog = builder.create();
         if (dialog.getWindow() != null) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                dialog.getWindow().setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);
-            } else {
-                dialog.getWindow().setType(WindowManager.LayoutParams.TYPE_PHONE);
-            }
+            dialog.getWindow().setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);
         }
         dialog.show();
     }
@@ -662,11 +658,7 @@ public class AutoClickService extends AccessibilityService {
         android.app.AlertDialog dialog = builder.create();
         btnClose.setOnClickListener(v -> dialog.dismiss());
         if (dialog.getWindow() != null) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                dialog.getWindow().setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);
-            } else {
-                dialog.getWindow().setType(WindowManager.LayoutParams.TYPE_PHONE);
-            }
+            dialog.getWindow().setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);
         }
         dialog.show();
     }

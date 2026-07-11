@@ -3,11 +3,8 @@ package com.zcshou;
 
 
 import android.Manifest;
-import android.annotation.SuppressLint;
 import android.content.ActivityNotFoundException;
-import android.content.ContentResolver;
 import android.content.pm.PackageManager;
-import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 
@@ -25,6 +22,7 @@ import android.os.Build;//我添加的
 import android.content.BroadcastReceiver;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.ContentResolver;
 
 import android.content.ContentValues;
 import android.content.Context;
@@ -206,6 +204,25 @@ public class MainActivity extends BaseActivity {
     private BroadcastReceiver mStopMockRcv;
     private UpdateHelper mUpdateHelper;
     private ImageWatermarkHelper mWatermarkHelper;
+    private final ActivityResultLauncher<Intent> imagePickerLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK) {
+                    Intent data = result.getData();
+                    if (data == null) return;
+
+                    // 处理多选结果
+                    if (data.getClipData() != null) { // API 18+ 多选方式
+                        ClipData clipData = data.getClipData();
+                        for (int i = 0; i < clipData.getItemCount(); i++) {
+                            Uri uri = clipData.getItemAt(i).getUri();
+                            handleSelectedImage(uri);
+                        }
+                    } else if (data.getData() != null) { // 单选情况
+                        Uri uri = data.getData();
+                        handleSelectedImage(uri);
+                    }
+                }
+            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -317,7 +334,7 @@ public class MainActivity extends BaseActivity {
         if (mSensorController != null) mSensorController.unregisterListener();
 
         // 退出时销毁定位
-        mLocClient.stop();
+        if (mLocClient != null) mLocClient.stop();
         // 关闭定位图层
         mBaiduMap.setMyLocationEnabled(false);
         mMapView.onDestroy();
@@ -326,8 +343,8 @@ public class MainActivity extends BaseActivity {
         mSuggestionSearch.destroy();
 
         //close db
-        mLocationHistoryDB.close();
-        mSearchHistoryDB.close();
+        if (mLocationHistoryDB != null) mLocationHistoryDB.close();
+        if (mSearchHistoryDB != null) mSearchHistoryDB.close();
 
         super.onDestroy();
     }
@@ -511,8 +528,6 @@ public class MainActivity extends BaseActivity {
 
 
     // 在Activity/Fragment中添加以下方法
-    private static final int PICK_MULTIPLE_IMAGES = 101;
-
     private void openGalleryForMultipleSelection() {
         // 检查存储权限（Android 6.0+需要动态请求）
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE)
@@ -536,7 +551,7 @@ public class MainActivity extends BaseActivity {
             intent.setType("image/*");
             intent.setPackage("com.miui.gallery"); // 关键修改点
             intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-            startActivityForResult(intent, PICK_MULTIPLE_IMAGES);
+            imagePickerLauncher.launch(intent);
 
         } catch (ActivityNotFoundException e) {
             // 如果小米相册未安装，回退到系统选择器（备选方案）
@@ -545,7 +560,7 @@ public class MainActivity extends BaseActivity {
             fallbackIntent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
 
             Intent chooser = Intent.createChooser(fallbackIntent, "选择图片");
-            startActivityForResult(chooser, PICK_MULTIPLE_IMAGES);
+            imagePickerLauncher.launch(chooser);
         }
     }
 
@@ -611,28 +626,6 @@ public class MainActivity extends BaseActivity {
                 .show();
     }
 
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == PICK_MULTIPLE_IMAGES && resultCode == RESULT_OK) {
-            if (data == null) return;
-
-            // 处理多选结果
-            if (data.getClipData() != null) { // API 18+ 多选方式
-                ClipData clipData = data.getClipData();
-                for (int i = 0; i < clipData.getItemCount(); i++) {
-                    Uri uri = clipData.getItemAt(i).getUri();
-                    handleSelectedImage(uri);
-                }
-                //GoUtils.DisplayToast(MainActivity.this, "图片已复制到原始目录并添加水印");
-            } else if (data.getData() != null) { // 单选情况
-                Uri uri = data.getData();
-                handleSelectedImage(uri);
-                //GoUtils.DisplayToast(MainActivity.this, "图片已复制到原始目录并添加水印");
-            }
-        }
-    }
 
     private void handleSelectedImage(Uri uri) {
         new Thread(() -> {
@@ -948,9 +941,7 @@ public class MainActivity extends BaseActivity {
         mBaiduMap = mMapView.getMap();
         mBaiduMap.setMapType(BaiduMap.MAP_TYPE_NORMAL);
         mBaiduMap.setMyLocationEnabled(true);
-        mBaiduMap.setOnMapTouchListener(event -> {
 
-        });
         mBaiduMap.setOnMapClickListener(new BaiduMap.OnMapClickListener() {
             /**
              * 单击地图
@@ -1310,9 +1301,10 @@ public class MainActivity extends BaseActivity {
     //获取查询历史
     private List<Map<String, Object>> getSearchHistory() {
         List<Map<String, Object>> data = new ArrayList<>();
+        Cursor cursor = null;
 
         try {
-            Cursor cursor = mSearchHistoryDB.query(DataBaseHistorySearch.TABLE_NAME, null,
+            cursor = mSearchHistoryDB.query(DataBaseHistorySearch.TABLE_NAME, null,
                     DataBaseHistorySearch.DB_COLUMN_ID + " > ?", new String[] {"0"},
                     null, null, DataBaseHistorySearch.DB_COLUMN_TIMESTAMP + " DESC", null);
 
@@ -1326,9 +1318,10 @@ public class MainActivity extends BaseActivity {
                 searchHistoryItem.put(DataBaseHistorySearch.DB_COLUMN_LATITUDE_CUSTOM, cursor.getString(8));
                 data.add(searchHistoryItem);
             }
-            cursor.close();
         } catch (Exception e) {
             XLog.e("ERROR: getSearchHistory");
+        } finally {
+            if (cursor != null) cursor.close();
         }
 
         return data;

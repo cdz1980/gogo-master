@@ -55,11 +55,11 @@ public class ClickSequenceManager {
         saveSequence();
     }
 
-    public void addPoint(int x, int y, long delayMs) {
+    public void addPoint(int x, int y, int delayMs) {
         addPoint(x, y, delayMs, 0);
     }
 
-    public void addPoint(int x, int y, long delayMs, int touchDuration) {
+    public void addPoint(int x, int y, int delayMs, int touchDuration) {
         ClickPoint point = new ClickPoint(x, y, delayMs, touchDuration);
         point.setId(clickSequence.size());
         clickSequence.add(point);
@@ -76,7 +76,7 @@ public class ClickSequenceManager {
         }
     }
 
-    public void updatePointDelay(int index, long delayMs) {
+    public void updatePointDelay(int index, int delayMs) {
         if (index >= 0 && index < clickSequence.size()) {
             clickSequence.get(index).setDelayMs(delayMs);
             saveSequence();

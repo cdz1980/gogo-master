@@ -6,6 +6,8 @@ import android.os.Bundle;
 import android.text.InputType;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.preference.EditTextPreference;
 import androidx.preference.ListPreference;
 import androidx.preference.Preference;
@@ -19,6 +21,15 @@ import com.zcshou.utils.GoUtils;
 import java.util.Objects;
 
 public class FragmentSettings extends PreferenceFragmentCompat {
+
+    private final ActivityResultLauncher<Intent> vpnLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == MainActivity.RESULT_OK) {
+                    startVpnService();
+                } else {
+                    Toast.makeText(getContext(), "VPN 授权被拒绝", Toast.LENGTH_SHORT).show();
+                }
+            });
 
     // Set a non-empty decimal EditTextPreference
     private void setupDecimalEditTextPreference(EditTextPreference preference) {
@@ -107,7 +118,7 @@ public class FragmentSettings extends PreferenceFragmentCompat {
                 if (vpnIntent != null) {
                     // 需要用户授权
                     try {
-                        startActivityForResult(vpnIntent, 0);
+                        vpnLauncher.launch(vpnIntent);
                     } catch (Exception e) {
                         Toast.makeText(getContext(), "无法启动 VPN 授权", Toast.LENGTH_LONG).show();
                     }
@@ -130,13 +141,4 @@ public class FragmentSettings extends PreferenceFragmentCompat {
         }
     }
 
-    @Override
-    public void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == 0 && resultCode == MainActivity.RESULT_OK) {
-            startVpnService();
-        } else {
-            Toast.makeText(getContext(), "VPN 授权被拒绝", Toast.LENGTH_SHORT).show();
-        }
-    }
 }
