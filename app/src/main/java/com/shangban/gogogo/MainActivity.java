@@ -371,28 +371,7 @@ public class MainActivity extends BaseActivity {
             public boolean onMenuItemActionExpand(MenuItem item) {
                 mSearchLayout.setVisibility(View.INVISIBLE);
                 //展示搜索历史
-                List<Map<String, Object>> data = getSearchHistory();
-
-                if (!data.isEmpty()) {
-                    SimpleAdapter simAdapt = new SimpleAdapter(
-                            MainActivity.this,
-                            data,
-                            R.layout.search_item,
-                            new String[] {DataBaseHistorySearch.DB_COLUMN_KEY,
-                                    DataBaseHistorySearch.DB_COLUMN_DESCRIPTION,
-                                    DataBaseHistorySearch.DB_COLUMN_TIMESTAMP,
-                                    DataBaseHistorySearch.DB_COLUMN_IS_LOCATION,
-                                    DataBaseHistorySearch.DB_COLUMN_LONGITUDE_CUSTOM,
-                                    DataBaseHistorySearch.DB_COLUMN_LATITUDE_CUSTOM},
-                            new int[] {R.id.search_key,
-                                    R.id.search_description,
-                                    R.id.search_timestamp,
-                                    R.id.search_isLoc,
-                                    R.id.search_longitude,
-                                    R.id.search_latitude});
-                    mSearchHistoryList.setAdapter(simAdapt);
-                    mHistoryLayout.setVisibility(View.VISIBLE);
-                }
+                showSearchHistory();
 
                 return true;  // Return true to expand action view
             }
@@ -1301,12 +1280,10 @@ public class MainActivity extends BaseActivity {
     //获取查询历史
     private List<Map<String, Object>> getSearchHistory() {
         List<Map<String, Object>> data = new ArrayList<>();
-        Cursor cursor = null;
 
-        try {
-            cursor = mSearchHistoryDB.query(DataBaseHistorySearch.TABLE_NAME, null,
-                    DataBaseHistorySearch.DB_COLUMN_ID + " > ?", new String[] {"0"},
-                    null, null, DataBaseHistorySearch.DB_COLUMN_TIMESTAMP + " DESC", null);
+        try (Cursor cursor = mSearchHistoryDB.query(DataBaseHistorySearch.TABLE_NAME, null,
+                DataBaseHistorySearch.DB_COLUMN_ID + " > ?", new String[] {"0"},
+                null, null, DataBaseHistorySearch.DB_COLUMN_TIMESTAMP + " DESC", null)) {
 
             while (cursor.moveToNext()) {
                 Map<String, Object> searchHistoryItem = new HashMap<>();
@@ -1320,11 +1297,38 @@ public class MainActivity extends BaseActivity {
             }
         } catch (Exception e) {
             XLog.e("ERROR: getSearchHistory");
-        } finally {
-            if (cursor != null) cursor.close();
         }
 
         return data;
+    }
+
+    // 查询并展示搜索历史（消除多处重复的查询 + SimpleAdapter 构造 + 显示逻辑）
+    private void showSearchHistory() {
+        List<Map<String, Object>> data = getSearchHistory();
+        if (!data.isEmpty()) {
+            mSearchHistoryList.setAdapter(buildSearchHistoryAdapter(data));
+            mHistoryLayout.setVisibility(View.VISIBLE);
+        }
+    }
+
+    // 构造搜索历史列表适配器
+    private SimpleAdapter buildSearchHistoryAdapter(List<Map<String, Object>> data) {
+        return new SimpleAdapter(
+                MainActivity.this,
+                data,
+                R.layout.search_item,
+                new String[] {DataBaseHistorySearch.DB_COLUMN_KEY,
+                        DataBaseHistorySearch.DB_COLUMN_DESCRIPTION,
+                        DataBaseHistorySearch.DB_COLUMN_TIMESTAMP,
+                        DataBaseHistorySearch.DB_COLUMN_IS_LOCATION,
+                        DataBaseHistorySearch.DB_COLUMN_LONGITUDE_CUSTOM,
+                        DataBaseHistorySearch.DB_COLUMN_LATITUDE_CUSTOM},
+                new int[] {R.id.search_key,
+                        R.id.search_description,
+                        R.id.search_timestamp,
+                        R.id.search_isLoc,
+                        R.id.search_longitude,
+                        R.id.search_latitude});
     }
 
     // 构造位置历史插表参数（消除多处重复的 ContentValues 填充）
@@ -1337,6 +1341,20 @@ public class MainActivity extends BaseActivity {
         values.put(DataBaseHistoryLocation.DB_COLUMN_LONGITUDE_CUSTOM, Double.toString(lng));
         values.put(DataBaseHistoryLocation.DB_COLUMN_LATITUDE_CUSTOM, Double.toString(lat));
         return values;
+    }
+
+    // 构造搜索结果历史插表参数（消除多处重复的 ContentValues 填充）
+    private ContentValues buildSearchResultValues(String key, String description, String lng, String lat, double[] latLng) {
+        ContentValues contentValues = new ContentValues();
+        contentValues.put(DataBaseHistorySearch.DB_COLUMN_KEY, key);
+        contentValues.put(DataBaseHistorySearch.DB_COLUMN_DESCRIPTION, description);
+        contentValues.put(DataBaseHistorySearch.DB_COLUMN_IS_LOCATION, DataBaseHistorySearch.DB_SEARCH_TYPE_RESULT);
+        contentValues.put(DataBaseHistorySearch.DB_COLUMN_LONGITUDE_CUSTOM, lng);
+        contentValues.put(DataBaseHistorySearch.DB_COLUMN_LATITUDE_CUSTOM, lat);
+        contentValues.put(DataBaseHistorySearch.DB_COLUMN_LONGITUDE_WGS84, String.valueOf(latLng[0]));
+        contentValues.put(DataBaseHistorySearch.DB_COLUMN_LATITUDE_WGS84, String.valueOf(latLng[1]));
+        contentValues.put(DataBaseHistorySearch.DB_COLUMN_TIMESTAMP, System.currentTimeMillis() / 1000);
+        return contentValues;
     }
 
     // 记录请求的位置信息
@@ -1405,17 +1423,9 @@ public class MainActivity extends BaseActivity {
 
             // mSearchList.setVisibility(View.GONE);
             //搜索历史 插表参数
-            ContentValues contentValues = new ContentValues();
-            contentValues.put(DataBaseHistorySearch.DB_COLUMN_KEY, mMarkName);
-            contentValues.put(DataBaseHistorySearch.DB_COLUMN_DESCRIPTION, ((TextView) view.findViewById(R.id.poi_address)).getText().toString());
-            contentValues.put(DataBaseHistorySearch.DB_COLUMN_IS_LOCATION, DataBaseHistorySearch.DB_SEARCH_TYPE_RESULT);
-            contentValues.put(DataBaseHistorySearch.DB_COLUMN_LONGITUDE_CUSTOM, lng);
-            contentValues.put(DataBaseHistorySearch.DB_COLUMN_LATITUDE_CUSTOM, lat);
-            contentValues.put(DataBaseHistorySearch.DB_COLUMN_LONGITUDE_WGS84, String.valueOf(latLng[0]));
-            contentValues.put(DataBaseHistorySearch.DB_COLUMN_LATITUDE_WGS84, String.valueOf(latLng[1]));
-            contentValues.put(DataBaseHistorySearch.DB_COLUMN_TIMESTAMP, System.currentTimeMillis() / 1000);
-
-            DataBaseHistorySearch.saveHistorySearch(mSearchHistoryDB, contentValues);
+            String description = ((TextView) view.findViewById(R.id.poi_address)).getText().toString();
+            DataBaseHistorySearch.saveHistorySearch(mSearchHistoryDB,
+                    buildSearchResultValues(mMarkName, description, lng, lat, latLng));
             mSearchLayout.setVisibility(View.INVISIBLE);
             searchItem.collapseActionView();
         });
@@ -1445,17 +1455,8 @@ public class MainActivity extends BaseActivity {
                 mHistoryLayout.setVisibility(View.INVISIBLE);
                 searchItem.collapseActionView();
                 //更新表
-                ContentValues contentValues = new ContentValues();
-                contentValues.put(DataBaseHistorySearch.DB_COLUMN_KEY, searchKey);
-                contentValues.put(DataBaseHistorySearch.DB_COLUMN_DESCRIPTION, searchDescription);
-                contentValues.put(DataBaseHistorySearch.DB_COLUMN_IS_LOCATION, DataBaseHistorySearch.DB_SEARCH_TYPE_RESULT);
-                contentValues.put(DataBaseHistorySearch.DB_COLUMN_LONGITUDE_CUSTOM, lng);
-                contentValues.put(DataBaseHistorySearch.DB_COLUMN_LATITUDE_CUSTOM, lat);
-                contentValues.put(DataBaseHistorySearch.DB_COLUMN_LONGITUDE_WGS84, String.valueOf(latLng[0]));
-                contentValues.put(DataBaseHistorySearch.DB_COLUMN_LATITUDE_WGS84, String.valueOf(latLng[1]));
-                contentValues.put(DataBaseHistorySearch.DB_COLUMN_TIMESTAMP, System.currentTimeMillis() / 1000);
-
-                DataBaseHistorySearch.saveHistorySearch(mSearchHistoryDB, contentValues);
+                DataBaseHistorySearch.saveHistorySearch(mSearchHistoryDB,
+                        buildSearchResultValues(searchKey, searchDescription, lng, lat, latLng));
             } else if (searchIsLoc.equals("0")) { //如果仅仅是搜索
                 try {
                     searchView.setQuery(searchKey, true);
@@ -1476,25 +1477,8 @@ public class MainActivity extends BaseActivity {
 
                         try {
                             mSearchHistoryDB.delete(DataBaseHistorySearch.TABLE_NAME, DataBaseHistorySearch.DB_COLUMN_KEY + " = ?", new String[] {searchKey});
-                            //删除成功
-                            //展示搜索历史
-                            List<Map<String, Object>> data = getSearchHistory();
-
-                            if (!data.isEmpty()) {
-                                SimpleAdapter simAdapt = new SimpleAdapter(
-                                        MainActivity.this,
-                                        data,
-                                        R.layout.search_item,
-                                        new String[] {DataBaseHistorySearch.DB_COLUMN_KEY,
-                                                DataBaseHistorySearch.DB_COLUMN_DESCRIPTION,
-                                                DataBaseHistorySearch.DB_COLUMN_TIMESTAMP,
-                                                DataBaseHistorySearch.DB_COLUMN_IS_LOCATION,
-                                                DataBaseHistorySearch.DB_COLUMN_LONGITUDE_CUSTOM,
-                                                DataBaseHistorySearch.DB_COLUMN_LATITUDE_CUSTOM}, // 与下面数组元素要一一对应
-                                        new int[] {R.id.search_key, R.id.search_description, R.id.search_timestamp, R.id.search_isLoc, R.id.search_longitude, R.id.search_latitude});
-                                mSearchHistoryList.setAdapter(simAdapt);
-                                mHistoryLayout.setVisibility(View.VISIBLE);
-                            }
+                            //删除成功，重新展示搜索历史
+                            showSearchHistory();
                         } catch (Exception e) {
                             XLog.e("ERROR: delete database error");
                             GoUtils.DisplayToast(MainActivity.this,getResources().getString(R.string.history_delete_error));
