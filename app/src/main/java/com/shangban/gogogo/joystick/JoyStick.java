@@ -19,7 +19,6 @@ import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.ListView;
-import android.widget.SimpleAdapter;
 import android.widget.TextView;
 import android.widget.SearchView;
 
@@ -681,12 +680,7 @@ public class JoyStick extends View {
                 if (TextUtils.isEmpty(newText)) {
                     showHistory(mAllRecord);
                 } else {
-                    List<Map<String, Object>> searchRet = new ArrayList<>();
-                    for (int i = 0; i < mAllRecord.size(); i++){
-                        if (mAllRecord.get(i).toString().indexOf(newText) > 0){
-                            searchRet.add(mAllRecord.get(i));
-                        }
-                    }
+                    List<Map<String, Object>> searchRet = HistoryHelper.filterRecords(mAllRecord, newText);
 
                     if (searchRet.size() > 0) {
                         showHistory(searchRet);
@@ -767,13 +761,7 @@ public class JoyStick extends View {
             mRecordListView.setVisibility(View.VISIBLE);
 
             try {
-                SimpleAdapter simAdapt = new SimpleAdapter(
-                        mContext,
-                        list,
-                        R.layout.history_item,
-                        new String[]{HistoryActivity.KEY_ID, HistoryActivity.KEY_LOCATION, HistoryActivity.KEY_TIME, HistoryActivity.KEY_LNG_LAT_WGS, HistoryActivity.KEY_LNG_LAT_CUSTOM}, // 与下面数组元素要一一对应
-                        new int[]{R.id.LocationID, R.id.LocationText, R.id.TimeText, R.id.WGSLatLngText, R.id.BDLatLngText});
-                mRecordListView.setAdapter(simAdapt);
+                mRecordListView.setAdapter(HistoryHelper.buildHistoryAdapter(mContext, list));
             } catch (Exception e) {
                 Log.e("JOYSTICK", "ERROR - showHistory");
             }

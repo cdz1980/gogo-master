@@ -17,7 +17,6 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.SearchView;
-import android.widget.SimpleAdapter;
 import android.widget.TextView;
 import android.widget.EditText;
 import android.widget.PopupMenu;
@@ -175,19 +174,14 @@ public class HistoryActivity extends BaseActivity {
             @Override
             public boolean onQueryTextChange(String newText) {// 当搜索内容改变时触发该方法
                 if (TextUtils.isEmpty(newText)) {
-                    mRecordListView.setAdapter(buildHistoryAdapter(mAllRecord));
+                    mRecordListView.setAdapter(HistoryHelper.buildHistoryAdapter(HistoryActivity.this, mAllRecord));
                 } else {
-                    List<Map<String, Object>> searchRet = new ArrayList<>();
-                    for (int i = 0; i < mAllRecord.size(); i++){
-                        if (mAllRecord.get(i).toString().indexOf(newText) > 0){
-                            searchRet.add(mAllRecord.get(i));
-                        }
-                    }
+                    List<Map<String, Object>> searchRet = HistoryHelper.filterRecords(mAllRecord, newText);
                     if (searchRet.size() > 0) {
-                        mRecordListView.setAdapter(buildHistoryAdapter(searchRet));
+                        mRecordListView.setAdapter(HistoryHelper.buildHistoryAdapter(HistoryActivity.this, searchRet));
                     } else {
                         GoUtils.DisplayToast(HistoryActivity.this, getResources().getString(R.string.history_error_search));
-                        mRecordListView.setAdapter(buildHistoryAdapter(mAllRecord));
+                        mRecordListView.setAdapter(HistoryHelper.buildHistoryAdapter(HistoryActivity.this, mAllRecord));
                     }
                 }
 
@@ -318,20 +312,10 @@ public class HistoryActivity extends BaseActivity {
             mSearchLayout.setVisibility(View.VISIBLE);
 
             try {
-                mRecordListView.setAdapter(buildHistoryAdapter(mAllRecord));
+                mRecordListView.setAdapter(HistoryHelper.buildHistoryAdapter(HistoryActivity.this, mAllRecord));
             } catch (Exception e) {
                 Log.e("HistoryActivity", "ERROR - updateRecordList");
             }
         }
-    }
-
-    /** 构造历史记录列表适配器（统一消除多处重复的 SimpleAdapter 构造） */
-    private SimpleAdapter buildHistoryAdapter(List<Map<String, Object>> data) {
-        return new SimpleAdapter(
-                this,
-                data,
-                R.layout.history_item,
-                new String[]{KEY_ID, KEY_LOCATION, KEY_TIME, KEY_LNG_LAT_WGS, KEY_LNG_LAT_CUSTOM},
-                new int[]{R.id.LocationID, R.id.LocationText, R.id.TimeText, R.id.WGSLatLngText, R.id.BDLatLngText});
     }
 }

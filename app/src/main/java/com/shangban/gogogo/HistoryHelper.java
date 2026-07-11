@@ -4,7 +4,9 @@ import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.util.Log;
+import android.widget.SimpleAdapter;
 
+import com.shangban.gogogo.R;
 import com.shangban.gogogo.database.DataBaseHistoryLocation;
 import com.shangban.gogogo.utils.GoUtils;
 
@@ -71,5 +73,28 @@ public class HistoryHelper {
         return BigDecimal.valueOf(Double.parseDouble(value))
                 .setScale(11, RoundingMode.HALF_UP)
                 .doubleValue();
+    }
+
+    /** 构造历史记录列表适配器（与 HistoryActivity / JoyStick 共用，消除重复的 SimpleAdapter 构造） */
+    public static SimpleAdapter buildHistoryAdapter(Context context, List<Map<String, Object>> data) {
+        return new SimpleAdapter(
+                context,
+                data,
+                R.layout.history_item,
+                new String[]{HistoryActivity.KEY_ID, HistoryActivity.KEY_LOCATION, HistoryActivity.KEY_TIME,
+                        HistoryActivity.KEY_LNG_LAT_WGS, HistoryActivity.KEY_LNG_LAT_CUSTOM},
+                new int[]{R.id.LocationID, R.id.LocationText, R.id.TimeText, R.id.WGSLatLngText, R.id.BDLatLngText});
+    }
+
+    /** 按关键字过滤历史记录（toString 包含匹配），供搜索框复用 */
+    public static List<Map<String, Object>> filterRecords(List<Map<String, Object>> source, String query) {
+        List<Map<String, Object>> result = new ArrayList<>();
+        if (query == null) return result;
+        for (Map<String, Object> item : source) {
+            if (item.toString().indexOf(query) > 0) {
+                result.add(item);
+            }
+        }
+        return result;
     }
 }
