@@ -1,7 +1,6 @@
 package com.shangban.gogogo;
 
 import android.content.SharedPreferences;
-import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.os.Bundle;
 
@@ -24,10 +23,7 @@ import android.widget.EditText;
 import android.widget.PopupMenu;
 import android.view.Gravity;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.Objects;
 import java.util.Locale;
 import java.util.List;
@@ -129,49 +125,6 @@ public class HistoryActivity extends BaseActivity {
         recordArchive();
     }
 
-    //sqlite 操作 查询所有记录
-    private List<Map<String, Object>> fetchAllRecord() {
-        List<Map<String, Object>> data = new ArrayList<>();
-
-        try {
-            Cursor cursor = mHistoryLocationDB.query(DataBaseHistoryLocation.TABLE_NAME, null,
-                    DataBaseHistoryLocation.DB_COLUMN_ID + " > ?", new String[] {"0"},
-                    null, null, DataBaseHistoryLocation.DB_COLUMN_TIMESTAMP + " DESC", null);
-
-            while (cursor.moveToNext()) {
-                Map<String, Object> item = new HashMap<>();
-                int ID = cursor.getInt(0);
-                String Location = cursor.getString(1);
-                String Longitude = cursor.getString(2);
-                String Latitude = cursor.getString(3);
-                long TimeStamp = cursor.getInt(4);
-                String BD09Longitude = cursor.getString(5);
-                String BD09Latitude = cursor.getString(6);
-                Log.d("TB", ID + "\t" + Location + "\t" + Longitude + "\t" + Latitude + "\t" + TimeStamp + "\t" + BD09Longitude + "\t" + BD09Latitude);
-                BigDecimal bigDecimalLongitude = BigDecimal.valueOf(Double.parseDouble(Longitude));
-                BigDecimal bigDecimalLatitude = BigDecimal.valueOf(Double.parseDouble(Latitude));
-                BigDecimal bigDecimalBDLongitude = BigDecimal.valueOf(Double.parseDouble(BD09Longitude));
-                BigDecimal bigDecimalBDLatitude = BigDecimal.valueOf(Double.parseDouble(BD09Latitude));
-                double doubleLongitude = bigDecimalLongitude.setScale(11, RoundingMode.HALF_UP).doubleValue();
-                double doubleLatitude = bigDecimalLatitude.setScale(11, RoundingMode.HALF_UP).doubleValue();
-                double doubleBDLongitude = bigDecimalBDLongitude.setScale(11, RoundingMode.HALF_UP).doubleValue();
-                double doubleBDLatitude = bigDecimalBDLatitude.setScale(11, RoundingMode.HALF_UP).doubleValue();
-                item.put(KEY_ID, Integer.toString(ID));
-                item.put(KEY_LOCATION, Location);
-                item.put(KEY_TIME, GoUtils.timeStamp2Date(Long.toString(TimeStamp)));
-                item.put(KEY_LNG_LAT_WGS, "[经度:" + doubleLongitude + " 纬度:" + doubleLatitude + "]");
-                item.put(KEY_LNG_LAT_CUSTOM, "[经度:" + doubleBDLongitude + " 纬度:" + doubleBDLatitude + "]");
-                data.add(item);
-            }
-            cursor.close();
-        } catch (Exception e) {
-            data.clear();
-            Log.e("HistoryActivity", "ERROR - fetchAllRecord");
-        }
-
-        return data;
-    }
-
     private void recordArchive() {
         double limits;
         try {
@@ -222,13 +175,7 @@ public class HistoryActivity extends BaseActivity {
             @Override
             public boolean onQueryTextChange(String newText) {// 当搜索内容改变时触发该方法
                 if (TextUtils.isEmpty(newText)) {
-                    SimpleAdapter simAdapt = new SimpleAdapter(
-                            HistoryActivity.this.getBaseContext(),
-                            mAllRecord,
-                            R.layout.history_item,
-                            new String[]{KEY_ID, KEY_LOCATION, KEY_TIME, KEY_LNG_LAT_WGS, KEY_LNG_LAT_CUSTOM}, // 与下面数组元素要一一对应
-                            new int[]{R.id.LocationID, R.id.LocationText, R.id.TimeText, R.id.WGSLatLngText, R.id.BDLatLngText});
-                    mRecordListView.setAdapter(simAdapt);
+                    mRecordListView.setAdapter(buildHistoryAdapter(mAllRecord));
                 } else {
                     List<Map<String, Object>> searchRet = new ArrayList<>();
                     for (int i = 0; i < mAllRecord.size(); i++){
@@ -237,22 +184,10 @@ public class HistoryActivity extends BaseActivity {
                         }
                     }
                     if (searchRet.size() > 0) {
-                        SimpleAdapter simAdapt = new SimpleAdapter(
-                                HistoryActivity.this.getBaseContext(),
-                                searchRet,
-                                R.layout.history_item,
-                                new String[]{KEY_ID, KEY_LOCATION, KEY_TIME, KEY_LNG_LAT_WGS, KEY_LNG_LAT_CUSTOM}, // 与下面数组元素要一一对应
-                                new int[]{R.id.LocationID, R.id.LocationText, R.id.TimeText, R.id.WGSLatLngText, R.id.BDLatLngText});
-                        mRecordListView.setAdapter(simAdapt);
+                        mRecordListView.setAdapter(buildHistoryAdapter(searchRet));
                     } else {
                         GoUtils.DisplayToast(HistoryActivity.this, getResources().getString(R.string.history_error_search));
-                        SimpleAdapter simAdapt = new SimpleAdapter(
-                                HistoryActivity.this.getBaseContext(),
-                                mAllRecord,
-                                R.layout.history_item,
-                                new String[]{KEY_ID, KEY_LOCATION, KEY_TIME, KEY_LNG_LAT_WGS, KEY_LNG_LAT_CUSTOM}, // 与下面数组元素要一一对应
-                                new int[]{R.id.LocationID, R.id.LocationText, R.id.TimeText, R.id.WGSLatLngText, R.id.BDLatLngText});
-                        mRecordListView.setAdapter(simAdapt);
+                        mRecordListView.setAdapter(buildHistoryAdapter(mAllRecord));
                     }
                 }
 
@@ -371,7 +306,7 @@ public class HistoryActivity extends BaseActivity {
     }
 
     private void updateRecordList() {
-        mAllRecord = fetchAllRecord();
+        mAllRecord = HistoryHelper.fetchAllRecords(this);
 
         if (mAllRecord.size() == 0) {
             mRecordListView.setVisibility(View.GONE);
@@ -383,16 +318,20 @@ public class HistoryActivity extends BaseActivity {
             mSearchLayout.setVisibility(View.VISIBLE);
 
             try {
-                SimpleAdapter simAdapt = new SimpleAdapter(
-                        this,
-                        mAllRecord,
-                        R.layout.history_item,
-                        new String[]{KEY_ID, KEY_LOCATION, KEY_TIME, KEY_LNG_LAT_WGS, KEY_LNG_LAT_CUSTOM},
-                        new int[]{R.id.LocationID, R.id.LocationText, R.id.TimeText, R.id.WGSLatLngText, R.id.BDLatLngText});
-                mRecordListView.setAdapter(simAdapt);
+                mRecordListView.setAdapter(buildHistoryAdapter(mAllRecord));
             } catch (Exception e) {
                 Log.e("HistoryActivity", "ERROR - updateRecordList");
             }
         }
+    }
+
+    /** 构造历史记录列表适配器（统一消除多处重复的 SimpleAdapter 构造） */
+    private SimpleAdapter buildHistoryAdapter(List<Map<String, Object>> data) {
+        return new SimpleAdapter(
+                this,
+                data,
+                R.layout.history_item,
+                new String[]{KEY_ID, KEY_LOCATION, KEY_TIME, KEY_LNG_LAT_WGS, KEY_LNG_LAT_CUSTOM},
+                new int[]{R.id.LocationID, R.id.LocationText, R.id.TimeText, R.id.WGSLatLngText, R.id.BDLatLngText});
     }
 }

@@ -30,37 +30,33 @@ public class HistoryHelper {
             DataBaseHistoryLocation helper = new DataBaseHistoryLocation(context.getApplicationContext());
             db = helper.getWritableDatabase();
 
-            Cursor cursor = db.query(DataBaseHistoryLocation.TABLE_NAME, null,
+            try (Cursor cursor = db.query(DataBaseHistoryLocation.TABLE_NAME, null,
                     DataBaseHistoryLocation.DB_COLUMN_ID + " > ?", new String[]{"0"},
-                    null, null, DataBaseHistoryLocation.DB_COLUMN_TIMESTAMP + " DESC", null);
+                    null, null, DataBaseHistoryLocation.DB_COLUMN_TIMESTAMP + " DESC", null)) {
 
-            while (cursor.moveToNext()) {
-                Map<String, Object> item = new HashMap<>();
-                int ID = cursor.getInt(0);
-                String Location = cursor.getString(1);
-                String Longitude = cursor.getString(2);
-                String Latitude = cursor.getString(3);
-                long TimeStamp = cursor.getInt(4);
-                String BD09Longitude = cursor.getString(5);
-                String BD09Latitude = cursor.getString(6);
+                while (cursor.moveToNext()) {
+                    Map<String, Object> item = new HashMap<>();
+                    int ID = cursor.getInt(0);
+                    String Location = cursor.getString(1);
+                    String Longitude = cursor.getString(2);
+                    String Latitude = cursor.getString(3);
+                    long TimeStamp = cursor.getInt(4);
+                    String BD09Longitude = cursor.getString(5);
+                    String BD09Latitude = cursor.getString(6);
 
-                BigDecimal bigDecimalLongitude = BigDecimal.valueOf(Double.parseDouble(Longitude));
-                BigDecimal bigDecimalLatitude = BigDecimal.valueOf(Double.parseDouble(Latitude));
-                BigDecimal bigDecimalBDLongitude = BigDecimal.valueOf(Double.parseDouble(BD09Longitude));
-                BigDecimal bigDecimalBDLatitude = BigDecimal.valueOf(Double.parseDouble(BD09Latitude));
-                double doubleLongitude = bigDecimalLongitude.setScale(11, RoundingMode.HALF_UP).doubleValue();
-                double doubleLatitude = bigDecimalLatitude.setScale(11, RoundingMode.HALF_UP).doubleValue();
-                double doubleBDLongitude = bigDecimalBDLongitude.setScale(11, RoundingMode.HALF_UP).doubleValue();
-                double doubleBDLatitude = bigDecimalBDLatitude.setScale(11, RoundingMode.HALF_UP).doubleValue();
+                    double doubleLongitude = roundTo11(Longitude);
+                    double doubleLatitude = roundTo11(Latitude);
+                    double doubleBDLongitude = roundTo11(BD09Longitude);
+                    double doubleBDLatitude = roundTo11(BD09Latitude);
 
-                item.put(HistoryActivity.KEY_ID, Integer.toString(ID));
-                item.put(HistoryActivity.KEY_LOCATION, Location);
-                item.put(HistoryActivity.KEY_TIME, GoUtils.timeStamp2Date(Long.toString(TimeStamp)));
-                item.put(HistoryActivity.KEY_LNG_LAT_WGS, "[经度:" + doubleLongitude + " 纬度:" + doubleLatitude + "]");
-                item.put(HistoryActivity.KEY_LNG_LAT_CUSTOM, "[经度:" + doubleBDLongitude + " 纬度:" + doubleBDLatitude + "]");
-                records.add(item);
+                    item.put(HistoryActivity.KEY_ID, Integer.toString(ID));
+                    item.put(HistoryActivity.KEY_LOCATION, Location);
+                    item.put(HistoryActivity.KEY_TIME, GoUtils.timeStamp2Date(Long.toString(TimeStamp)));
+                    item.put(HistoryActivity.KEY_LNG_LAT_WGS, "[经度:" + doubleLongitude + " 纬度:" + doubleLatitude + "]");
+                    item.put(HistoryActivity.KEY_LNG_LAT_CUSTOM, "[经度:" + doubleBDLongitude + " 纬度:" + doubleBDLatitude + "]");
+                    records.add(item);
+                }
             }
-            cursor.close();
         } catch (Exception e) {
             Log.e("HISTORY", "ERROR - fetchAllRecords");
         } finally {
@@ -68,5 +64,12 @@ public class HistoryHelper {
         }
 
         return records;
+    }
+
+    /** 将坐标字符串按 HALF_UP 舍入到 11 位小数 */
+    private static double roundTo11(String value) {
+        return BigDecimal.valueOf(Double.parseDouble(value))
+                .setScale(11, RoundingMode.HALF_UP)
+                .doubleValue();
     }
 }
