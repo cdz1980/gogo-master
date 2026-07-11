@@ -47,6 +47,8 @@ public class AutoClickSettingsActivity extends AppCompatActivity {
     private EditText etOffsetY;
     // 执行次数
     private EditText etExecuteCount;
+    // 跳过广告
+    private android.widget.Switch swSkipAd;
 
     private android.content.SharedPreferences prefs;
     private ClickSequenceManager sequenceManager;
@@ -106,6 +108,7 @@ public class AutoClickSettingsActivity extends AppCompatActivity {
         etOffsetY = findViewById(R.id.et_offset_y);
 
         etExecuteCount = findViewById(R.id.et_execute_count);
+        swSkipAd = findViewById(R.id.sw_skip_ad);
     }
 
     private void loadSettings() {
@@ -150,6 +153,9 @@ public class AutoClickSettingsActivity extends AppCompatActivity {
 
         int executeCount = sequenceManager.getExecuteCount();
         etExecuteCount.setText(String.valueOf(executeCount));
+
+        // 跳过广告每次启动默认开，手动关闭只影响本次
+        swSkipAd.setChecked(true);
     }
 
     private void setupListeners() {
@@ -282,6 +288,11 @@ public class AutoClickSettingsActivity extends AppCompatActivity {
                     .putInt("manual_offset_x", offsetX)
                     .putInt("manual_offset_y", offsetY)
                     .apply();
+
+            // 跳过广告不保存到缓存的设置（每次启动默认开），通过广播实时通知服务
+            Intent skipIntent = new Intent("com.zcshou.SKIP_AD_TOGGLE");
+            skipIntent.putExtra("skip_ad_enabled", swSkipAd.isChecked());
+            sendBroadcast(skipIntent);
 
             sequenceManager.setExecuteCount(executeCount);
 

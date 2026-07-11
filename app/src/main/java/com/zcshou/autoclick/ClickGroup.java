@@ -6,7 +6,7 @@ import java.util.List;
 
 public class ClickGroup implements Serializable {
     private String name;                    // 组名称
-    private List<ClickPointData> points;    // 坐标点列表
+    private List<ClickPoint> points;    // 坐标点列表
     private int loopInterval;               // 循环间隔(秒)，默认330秒
     private int defaultPointDelay;          // 默认点间延迟(ms)，默认1000ms
     
@@ -27,11 +27,11 @@ public class ClickGroup implements Serializable {
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
     
-    public List<ClickPointData> getPoints() { return points; }
-    public void setPoints(List<ClickPointData> points) { this.points = points; }
+    public List<ClickPoint> getPoints() { return points; }
+    public void setPoints(List<ClickPoint> points) { this.points = points; }
     
-    public void addPoint(ClickPointData point) { this.points.add(point); }
-    public void addPoint(int x, int y, int delayMs) { this.points.add(new ClickPointData(x, y, delayMs)); }
+    public void addPoint(ClickPoint point) { this.points.add(point); }
+    public void addPoint(int x, int y, int delayMs) { this.points.add(new ClickPoint(x, y, delayMs)); }
     
     public void removePoint(int index) {
         if (index >= 0 && index < points.size()) {

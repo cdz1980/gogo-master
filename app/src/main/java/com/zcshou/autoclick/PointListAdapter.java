@@ -18,7 +18,7 @@ import java.util.List;
 
 public class PointListAdapter extends RecyclerView.Adapter<PointListAdapter.ViewHolder> {
 
-    private List<ClickPointData> points = new ArrayList<>();
+    private List<ClickPoint> points = new ArrayList<>();
     private OnPointClickListener listener;
 
     public interface OnPointClickListener {
@@ -26,12 +26,12 @@ public class PointListAdapter extends RecyclerView.Adapter<PointListAdapter.View
         void onDelayChange(int position, int delay);
     }
 
-    public PointListAdapter(List<ClickPointData> points, OnPointClickListener listener) {
+    public PointListAdapter(List<ClickPoint> points, OnPointClickListener listener) {
         this.points = points;
         this.listener = listener;
     }
 
-    public void updatePoints(List<ClickPointData> points) {
+    public void updatePoints(List<ClickPoint> points) {
         this.points = points;
         notifyDataSetChanged();
     }
@@ -46,7 +46,7 @@ public class PointListAdapter extends RecyclerView.Adapter<PointListAdapter.View
 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-        ClickPointData point = points.get(position);
+        ClickPoint point = points.get(position);
         holder.tvPointIndex.setText((position + 1) + ".");
         holder.tvPointCoord.setText(point.getX() + "," + point.getY());
         holder.etPointDelay.setText(String.valueOf(point.getDelayMs()));

@@ -40,7 +40,7 @@ public class GroupEditActivity extends AppCompatActivity {
     private List<String> pointDisplayList = new ArrayList<>();
     private boolean isRecording = false;
 
-    private List<ClickPointData> tempPoints = new ArrayList<>();
+    private List<ClickPoint> tempPoints = new ArrayList<>();
     private BroadcastReceiver coordReceiver;
 
     @Override
@@ -162,7 +162,7 @@ public class GroupEditActivity extends AppCompatActivity {
         // 点击坐标点：修改延迟
         lvPoints.setOnItemClickListener((parent, view, position, id) -> {
             if (isRecording) return;
-            ClickPointData targetPoint;
+            ClickPoint targetPoint;
             if (currentGroup != null && position < currentGroup.getPointCount()) {
                 targetPoint = currentGroup.getPoints().get(position);
             } else {
@@ -186,7 +186,7 @@ public class GroupEditActivity extends AppCompatActivity {
         });
     }
 
-    private void showEditDelayDialog(ClickPointData point, int position) {
+    private void showEditDelayDialog(ClickPoint point, int position) {
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(40, 20, 40, 20);
@@ -228,7 +228,7 @@ public class GroupEditActivity extends AppCompatActivity {
     private void updatePointList() {
         pointDisplayList.clear();
         for (int i = 0; i < tempPoints.size(); i++) {
-            ClickPointData p = tempPoints.get(i);
+            ClickPoint p = tempPoints.get(i);
             pointDisplayList.add((i + 1) + ". (" + p.getX() + "," + p.getY() + ") 延迟:" + p.getDelayMs() + "ms");
         }
         pointsAdapter.notifyDataSetChanged();
@@ -236,9 +236,9 @@ public class GroupEditActivity extends AppCompatActivity {
 
     private void updatePointListFromGroup() {
         pointDisplayList.clear();
-        List<ClickPointData> points = currentGroup.getPoints();
+        List<ClickPoint> points = currentGroup.getPoints();
         for (int i = 0; i < points.size(); i++) {
-            ClickPointData p = points.get(i);
+            ClickPoint p = points.get(i);
             pointDisplayList.add((i + 1) + ". (" + p.getX() + "," + p.getY() + ") 延迟:" + p.getDelayMs() + "ms");
         }
         pointsAdapter.notifyDataSetChanged();
@@ -302,7 +302,7 @@ public class GroupEditActivity extends AppCompatActivity {
                     } catch (NumberFormatException e) {
                         defaultDelay = 1000;
                     }
-                    ClickPointData point = new ClickPointData(x, y, defaultDelay);
+                    ClickPoint point = new ClickPoint(x, y, defaultDelay);
                     tempPoints.add(point);
                     updatePointList();
                     Toast.makeText(GroupEditActivity.this, "已记录坐标: " + x + "," + y, Toast.LENGTH_SHORT).show();

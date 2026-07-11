@@ -20,6 +20,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
@@ -44,15 +45,15 @@ public class AutoClickService extends AccessibilityService {
     private static final String TAG = "AutoClickService";
     private static AutoClickService instance;
 
-    private WindowManager windowManager;
-    private View floatingView;
-    private View clickIndicator;
-    private WindowManager.LayoutParams floatingParams;
-    private WindowManager.LayoutParams indicatorParams;
+    WindowManager windowManager;
+    View floatingView;
+    View clickIndicator;
+    WindowManager.LayoutParams floatingParams;
+    WindowManager.LayoutParams indicatorParams;
 
     private Point clickPoint = new Point(500, 1000);
     private Handler mainHandler;
-    private SharedPreferences prefs;
+    SharedPreferences prefs;
     private Random random = new Random();
 
     // 用户设置的参数
@@ -67,6 +68,11 @@ public class AutoClickService extends AccessibilityService {
     // 手动校准偏移量
     private int manualOffsetX = 0;
     private int manualOffsetY = 0;
+
+    // 跳过广告辅助
+    private AdSkipHelper adSkipHelper;
+    // 浮窗 UI 管理
+    FloatingOverlay overlay;
 
     // 防检测波动范围
     private int clickIntervalVariance = 5;
@@ -84,20 +90,20 @@ public class AutoClickService extends AccessibilityService {
     private int actualCps = 0;
 
     // 多点循环相关
-    private ClickGroupManager groupManager;
+    ClickGroupManager groupManager;
     private boolean isGroupLoopRunning = false;
     private int currentGroupPointIndex = 0;
     private ClickGroup currentLoopGroup = null;
 
     // 录制相关
-    private List<ClickPointData> recordingPoints = new ArrayList<>();
+    private List<ClickPoint> recordingPoints = new ArrayList<>();
     private boolean isRecordMode = false;
 
     // 下拉选择框
-    private Spinner spinnerGroup;
-    private ArrayAdapter<String> groupAdapter;
-    private List<String> groupNames = new ArrayList<>();
-    private List<Integer> groupIndexList = new ArrayList<>();
+    Spinner spinnerGroup;
+    ArrayAdapter<String> groupAdapter;
+    List<String> groupNames = new ArrayList<>();
+    List<Integer> groupIndexList = new ArrayList<>();
 
     // 序列相关
     private ClickSequenceManager sequenceManager;
@@ -121,8 +127,15 @@ public class AutoClickService extends AccessibilityService {
         registerSettingsReceiver();
         registerSizeChangeReceiver();
         registerGroupReceiver();
-        createFloatingControl();
-        createClickIndicator();
+        overlay = new FloatingOverlay(this);
+        overlay.createFloatingControl();
+        // 按钮事件绑定 + 视图初始化（视图由 overlay 创建，绑定逻辑留在 service）
+        setupFloatingButtons();
+        overlay.setupDragListener(floatingView);
+        overlay.initGroupSpinner();
+        overlay.updateGroupSpinner();
+        overlay.updateStatusDisplay("就绪");
+        overlay.createClickIndicator();
     }
 
     private void registerSettingsReceiver() {
@@ -203,6 +216,8 @@ public class AutoClickService extends AccessibilityService {
 
         clickPoint.x = prefs.getInt("click_x", 500);
         clickPoint.y = prefs.getInt("click_y", 1000);
+
+        // skipAdEnabled = true 由默认值保证，不读保存的设置，确保每次启动是开
     }
 
     private void rebuildIndicator() {
@@ -426,7 +441,7 @@ public class AutoClickService extends AccessibilityService {
     private void undoLastPoint() {
         if (!isRecordMode || recordingPoints.isEmpty()) return;
 
-        ClickPointData removed = recordingPoints.remove(recordingPoints.size() - 1);
+        ClickPoint removed = recordingPoints.remove(recordingPoints.size() - 1);
         updateRecordCountDisplay();
         showTemporaryMessage("已撤销: (" + removed.getX() + "," + removed.getY() + ")");
         Toast.makeText(this, "已撤销第 " + (recordingPoints.size() + 1) + " 个点", Toast.LENGTH_SHORT).show();
@@ -448,7 +463,7 @@ public class AutoClickService extends AccessibilityService {
         int y = clickPoint.y;
 
         // 录制时默认延迟 1000ms，后续可在编辑页精确调整
-        ClickPointData point = new ClickPointData(x, y, 1000);
+        ClickPoint point = new ClickPoint(x, y, 1000);
         recordingPoints.add(point);
 
         updateRecordCountDisplay();
@@ -877,7 +892,7 @@ public class AutoClickService extends AccessibilityService {
     private void executeGroupPoint() {
         if (!isGroupLoopRunning || currentLoopGroup == null) return;
 
-        List<ClickPointData> points = currentLoopGroup.getPoints();
+        List<ClickPoint> points = currentLoopGroup.getPoints();
         if (currentGroupPointIndex >= points.size()) {
             int loopIntervalSec = currentLoopGroup.getLoopInterval();
             if (loopIntervalSec > 0) {
@@ -896,7 +911,7 @@ public class AutoClickService extends AccessibilityService {
             return;
         }
 
-        ClickPointData point = points.get(currentGroupPointIndex);
+        ClickPoint point = points.get(currentGroupPointIndex);
 
         int offsetX = randomOffset > 0 ? random.nextInt(randomOffset * 2 + 1) - randomOffset : 0;
         int offsetY = randomOffset > 0 ? random.nextInt(randomOffset * 2 + 1) - randomOffset : 0;
@@ -1240,8 +1255,40 @@ public class AutoClickService extends AccessibilityService {
     @Override
     protected void onServiceConnected() {
         super.onServiceConnected();
-        // 服务已连接，无障碍权限已正确授予
         android.util.Log.d(TAG, "Accessibility service connected successfully");
+
+        // 初始化跳过广告辅助
+        adSkipHelper = new AdSkipHelper(this, isContinuousClicking,
+                this::stopContinuousClick, this::stopGroupLoop);
+
+        // 注册模拟位置广播监听（优先级管理）
+        BroadcastReceiver locationReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                String action = intent.getAction();
+                if ("com.zcshou.gogogo.START_MOCK_LOCATION".equals(action)) {
+                    if (adSkipHelper != null) adSkipHelper.onLocationStarted();
+                } else if ("com.zcshou.gogogo.STOP_MOCK_LOCATION".equals(action)) {
+                    if (adSkipHelper != null) adSkipHelper.onLocationStopped();
+                }
+            }
+        };
+        IntentFilter filter = new IntentFilter();
+        filter.addAction("com.zcshou.gogogo.START_MOCK_LOCATION");
+        filter.addAction("com.zcshou.gogogo.STOP_MOCK_LOCATION");
+        registerReceiver(locationReceiver, filter);
+
+        // 注册跳过广告手动开关广播
+        BroadcastReceiver skipToggleReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                if (adSkipHelper != null) {
+                    adSkipHelper.setEnabled(intent.getBooleanExtra("skip_ad_enabled", true));
+                }
+            }
+        };
+        registerReceiver(skipToggleReceiver,
+                new IntentFilter("com.zcshou.SKIP_AD_TOGGLE"));
     }
 
     public static AutoClickService getInstance() {
@@ -1257,7 +1304,11 @@ public class AutoClickService extends AccessibilityService {
     }
 
     @Override
-    public void onAccessibilityEvent(AccessibilityEvent event) {}
+    public void onAccessibilityEvent(AccessibilityEvent event) {
+        if (adSkipHelper != null) {
+            adSkipHelper.onAccessibilityEvent(event);
+        }
+    }
 
     @Override
     public void onInterrupt() {
@@ -1278,11 +1329,6 @@ public class AutoClickService extends AccessibilityService {
             unregisterReceiver(groupReceiver);
         }
         instance = null;
-        if (floatingView != null && windowManager != null) {
-            windowManager.removeView(floatingView);
-        }
-        if (clickIndicator != null && windowManager != null) {
-            windowManager.removeView(clickIndicator);
-        }
+        if (overlay != null) overlay.removeAll();
     }
 }

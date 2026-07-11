@@ -332,6 +332,36 @@
                 android:text="0" />
 
 
+            <!-- 跳过广告 -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="跳过广告"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:layout_marginTop="16dp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginTop="4dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="启用后自动点击开屏广告的跳过按钮"
+                    android:textSize="13sp"
+                    android:textColor="#666666" />
+
+                <Switch
+                    android:id="@+id/sw_skip_ad"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+
             <!-- 多点循环设置入口 -->
             <TextView
                 android:layout_width="wrap_content"

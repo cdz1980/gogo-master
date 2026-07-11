@@ -1,13 +1,7 @@
 package com.zcshou.utils;
 
 public class MapUtils {
-//    public final static String COORDINATE_TYPE_GCJ02 = "gcj02";
-//    public final static String COORDINATE_TYPE_BD09LL = "bd09ll";
-//    public final static String COORDINATE_TYPE_BD09MC = "bd09";
-//    public static float[] EARTH_WEIGHT = {0.1f, 0.2f, 0.4f, 0.6f, 0.8f}; // 推算计算权重_地球
-//    public static float[] MOON_WEIGHT = {0.0167f,0.033f,0.067f,0.1f,0.133f};
-//    public static float[] MARS_WEIGHT = {0.034f,0.068f,0.152f,0.228f,0.304f};
-    
+
     //坐标转换相关
     public final static double pi = 3.14159265358979324;
     public final static double a = 6378245.0;
@@ -87,7 +81,4 @@ public class MapUtils {
         return ret;
     }
     
-//    private static boolean out_of_china(double lng, double lat) {
-//        return (lng < 72.004 || lng > 137.8347) || ((lat < 0.8293 || lat > 55.8271));
-//    }
 }

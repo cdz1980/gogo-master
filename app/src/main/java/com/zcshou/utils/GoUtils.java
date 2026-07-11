@@ -21,7 +21,9 @@ import android.view.Gravity;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.FileProvider;
 
+import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
@@ -278,5 +280,28 @@ public class GoUtils {
             void onTick(long millisUntilFinished);
             void onFinish();
         }
+    }
+
+    // ==================== 分享工具（从 ShareUtils 合并） ====================
+
+    public static Uri getUriFromFile(Context context, File file) {
+        String authority = context.getPackageName().concat(".fileProvider");
+        return FileProvider.getUriForFile(context, authority, file);
+    }
+
+    public static void shareFile(Context context, File file, String title) {
+        Intent share = new Intent(Intent.ACTION_SEND);
+        share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        share.putExtra(Intent.EXTRA_STREAM, getUriFromFile(context, file));
+        share.setType("application/octet-stream");
+        context.startActivity(Intent.createChooser(share, title));
+    }
+
+    public static void shareText(Context context, String title, String text) {
+        Intent share = new Intent(Intent.ACTION_SEND);
+        share.setType("application/plain");
+        share.putExtra(Intent.EXTRA_TEXT, text);
+        share.putExtra(Intent.EXTRA_SUBJECT, title);
+        context.startActivity(Intent.createChooser(share, title));
     }
 }

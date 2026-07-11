@@ -10,39 +10,34 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.graphics.BlurMaskFilter;
+
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.ColorMatrix;
-import android.graphics.ColorMatrixColorFilter;
+
+
 import android.graphics.Matrix;
 import android.graphics.Paint;
-import android.graphics.PorterDuff;
-import android.graphics.PorterDuffXfermode;
-import android.graphics.Typeface;
-import android.media.MediaScannerConnection;
+
+
+
+
 import android.os.Build;//我添加的
-import android.app.DownloadManager;
 import android.content.BroadcastReceiver;
 import android.content.ClipData;
 import android.content.ClipboardManager;
-import android.content.ComponentName;
+
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.content.ServiceConnection;
+
 import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
-import android.hardware.Sensor;
-import android.hardware.SensorEvent;
-import android.hardware.SensorEventListener;
-import android.hardware.SensorManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
-import android.os.IBinder;
+
 import android.provider.MediaStore;
 import android.provider.Settings;
 import android.text.Editable;
@@ -118,7 +113,6 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.navigation.NavigationView;
 import com.google.android.material.snackbar.Snackbar;
 
-import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -139,13 +133,11 @@ import java.util.Random;
 import com.zcshou.service.ServiceGo;
 import com.zcshou.database.DataBaseHistoryLocation;
 import com.zcshou.database.DataBaseHistorySearch;
-import com.zcshou.utils.ShareUtils;
 import com.zcshou.utils.GoUtils;
 import com.zcshou.utils.MapUtils;
 
 import com.elvishew.xlog.XLog;
 
-import io.noties.markwon.Markwon;
 import okhttp3.Call;
 import okhttp3.Callback;
 import okhttp3.OkHttpClient;
@@ -153,7 +145,7 @@ import okhttp3.Response;
 import okhttp3.ResponseBody;
 
 
-public class MainActivity extends BaseActivity implements SensorEventListener {
+public class MainActivity extends BaseActivity {
     private static final int LINE_COLOR = 0xFFFFFFFF;
     private EditText etSearch;
     private Paint addressPaint;
@@ -174,6 +166,7 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
     public static final String POI_LATITUDE = "POI_LATITUDE";
 
     public static final String ACTION_STOP_MOCK_LOCATION = "com.zcshou.gogogo.STOP_MOCK_LOCATION";
+    public static final String ACTION_START_MOCK_LOCATION = "com.zcshou.gogogo.START_MOCK_LOCATION";
 
     private OkHttpClient mOkHttpClient;
     private SharedPreferences sharedPreferences;
@@ -187,27 +180,17 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
     public final static BitmapDescriptor mMapIndicator = BitmapDescriptorFactory.fromResource(R.drawable.icon_gcoding);
     public static String mCurrentCity = null;
     private MapView mMapView;
-    private static BaiduMap mBaiduMap = null;
-    private static LatLng mMarkLatLngMap = new LatLng(36.547743718042415, 117.07018449827267); // 当前标记的地图点
+    static BaiduMap mBaiduMap = null;
+    static LatLng mMarkLatLngMap = new LatLng(36.547743718042415, 117.07018449827267); // 当前标记的地图点
     private static String mMarkName = null;
     private GeoCoder mGeoCoder;
-    private SensorManager mSensorManager;
-    private Sensor mSensorAccelerometer;
-    private Sensor mSensorMagnetic;
-    private float[] mAccValues = new float[3];//加速度传感器数据
-    private float[] mMagValues = new float[3];//地磁传感器数据
-    private final float[] mR = new float[9];//旋转矩阵，用来保存磁场和加速度的数据
-    private final float[] mDirectionValues = new float[3];//模拟方向传感器的数据（原始数据为弧度）
+    private SensorController mSensorController;
     /************** 定位 *****************/
     private LocationClient mLocClient = null;
     private double mCurrentLat = 0.0;       // 当前位置的百度纬度
     private double mCurrentLon = 0.0;       // 当前位置的百度经度
-    private float mCurrentDirection = 0.0f;
     private boolean isFirstLoc = true; // 是否首次定位
-    private boolean isMockServStart = false;
-    private ServiceGo.ServiceGoBinder mServiceBinder;
-    private ServiceConnection mConnection;
-    private FloatingActionButton mButtonStart;
+    private LocationController mLocationController;
     /*============================== 历史记录 相关 ==============================*/
     private SQLiteDatabase mLocationHistoryDB;
     private SQLiteDatabase mSearchHistoryDB;
@@ -220,11 +203,9 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
     private MenuItem searchItem;
     private SuggestionSearch mSuggestionSearch;
     /*============================== 更新 相关 ==============================*/
-    private DownloadManager mDownloadManager = null;
-    private long mDownloadId;
-    private BroadcastReceiver mDownloadBdRcv;
     private BroadcastReceiver mStopMockRcv;
-    private String mUpdateFilename;
+    private UpdateHelper mUpdateHelper;
+    private ImageWatermarkHelper mWatermarkHelper;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -274,27 +255,18 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
 
         initMapButton();
 
-        initGoBtn();
-
-        mConnection = new ServiceConnection() {
-            @Override
-            public void onServiceConnected(ComponentName name, IBinder service) {
-                mServiceBinder = (ServiceGo.ServiceGoBinder)service;
-            }
-
-            @Override
-            public void onServiceDisconnected(ComponentName name) {
-
-            }
-        };
+        mLocationController = new LocationController(this);
+        mWatermarkHelper = new ImageWatermarkHelper(this);
+        // faBtnStart 点击由 LocationController 处理
+        findViewById(R.id.faBtnStart).setOnClickListener(v -> mLocationController.onClick(v));
 
         initStoreHistory();
 
         initSearchView();
 
-        initUpdateVersion();
-
-        checkUpdateVersion(false);
+        mUpdateHelper = new UpdateHelper(this, mOkHttpClient);
+        mUpdateHelper.init();
+        mUpdateHelper.checkUpdate(false);
 
         // 申请定位权限（直接启动时申请，不再走欢迎页）
         requestLocationPermission();
@@ -303,9 +275,8 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         mStopMockRcv = new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {
-                if (isMockServStart) {
-                    stopGoLocation();
-                    mButtonStart.setImageResource(R.drawable.ic_position);
+                if (mLocationController != null && mLocationController.isRunning()) {
+                    mLocationController.onClick(null);
                 }
             }
         };
@@ -316,7 +287,7 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
     protected void onPause() {
         XLog.i("MainActivity: onPause");
         mMapView.onPause();
-        mSensorManager.unregisterListener(this);
+        if (mSensorController != null) mSensorController.unregisterListener();
         super.onPause();
     }
 
@@ -324,16 +295,14 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
     protected void onResume() {
         XLog.i("MainActivity: onResume");
         mMapView.onResume();
-        mSensorManager.registerListener(this, mSensorAccelerometer, SensorManager.SENSOR_DELAY_UI);
-        mSensorManager.registerListener(this, mSensorMagnetic, SensorManager.SENSOR_DELAY_UI);
+        if (mSensorController != null) mSensorController.registerListener();
         super.onResume();
     }
 
     @Override
     protected void onStop() {
         XLog.i("MainActivity: onStop");
-        //取消注册传感器监听
-        mSensorManager.unregisterListener(this);
+        if (mSensorController != null) mSensorController.unregisterListener();
         super.onStop();
     }
 
@@ -341,15 +310,11 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
     protected void onDestroy() {
         XLog.i("MainActivity: onDestroy");
 
-        if (isMockServStart) {
-            unbindService(mConnection); // 解绑服务，服务要记得解绑，不要造成内存泄漏
-            Intent serviceGoIntent = new Intent(MainActivity.this, ServiceGo.class);
-            stopService(serviceGoIntent);
-        }
-        unregisterReceiver(mDownloadBdRcv);
+        if (mLocationController != null) mLocationController.destroy();
+        if (mUpdateHelper != null) mUpdateHelper.destroy();
         unregisterReceiver(mStopMockRcv);
 
-        mSensorManager.unregisterListener(this);
+        if (mSensorController != null) mSensorController.unregisterListener();
 
         // 退出时销毁定位
         mLocClient.stop();
@@ -482,28 +447,6 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         return true;
     }
 
-    @Override
-    public void onSensorChanged(SensorEvent sensorEvent) {
-        if(sensorEvent.sensor.getType() == Sensor.TYPE_ACCELEROMETER){
-            mAccValues = sensorEvent.values;
-        }
-        else if(sensorEvent.sensor.getType() == Sensor.TYPE_MAGNETIC_FIELD){
-            mMagValues = sensorEvent.values;
-        }
-
-        SensorManager.getRotationMatrix(mR, null, mAccValues, mMagValues);
-        SensorManager.getOrientation(mR, mDirectionValues);
-        mCurrentDirection = (float) Math.toDegrees(mDirectionValues[0]);    // 弧度转角度
-        if (mCurrentDirection < 0) {    // 由 -180 ~ + 180 转为 0 ~ 360
-            mCurrentDirection += 360;
-        }
-    }
-
-    @Override
-    public void onAccuracyChanged(Sensor sensor, int i) {
-
-    }
-
     /*============================== NavigationView 相关 ==============================*/
     private void initNavigationView() {
         mNavigationView = findViewById(R.id.nav_view);
@@ -525,10 +468,10 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
                     GoUtils.DisplayToast(this, getResources().getString(R.string.app_error_dev));
                 }
             } else if (id == R.id.nav_update) {
-                checkUpdateVersion(true);
+                if (mUpdateHelper != null) mUpdateHelper.checkUpdate(true);
             } else if (id == R.id.nav_feedback) {
                 File file = new File(getExternalFilesDir("Logs"), GoApplication.LOG_FILE_NAME);
-                ShareUtils.shareFile(this, file, item.getTitle().toString());
+                GoUtils.shareFile(this, file, item.getTitle().toString());
             } else if (id == R.id.nav_contact) {
                 if (latLng0==0.00)
                 {
@@ -713,7 +656,7 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
                 if (savedUri == null) throw new IOException("无法创建媒体条目");
 
                 // ===== 3. 添加水印并写入 =====
-                Bitmap watermarkedBitmap = addCustomWatermark(originalPath, generateWatermarkText());
+                Bitmap watermarkedBitmap = mWatermarkHelper.addCustomWatermark(originalPath, generateWatermarkText());
                 try (OutputStream out = resolver.openOutputStream(savedUri)) {
                     watermarkedBitmap.compress(Bitmap.CompressFormat.JPEG, 100, out);
                 }
@@ -1018,7 +961,7 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
                 markMap();
                 mGeoCoder.reverseGeoCode(new ReverseGeoCodeOption().location(point));
                 //百度坐标系转wgs坐标系
-                // transformCoordinate(String.valueOf(point.longitude), String.valueOf(point.latitude));
+
             }
             /**
              * 单击地图中的POI点
@@ -1028,7 +971,7 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
                 mMarkLatLngMap = poi.getPosition();
                 markMap();
                 //百度坐标系转wgs坐标系
-                // transformCoordinate(String.valueOf(poi.getPosition().longitude), String.valueOf(poi.getPosition().latitude));
+
             }
         });
         mBaiduMap.setOnMapLongClickListener(new BaiduMap.OnMapLongClickListener() {
@@ -1075,9 +1018,9 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
             GoUtils.DisplayToast(this,  getResources().getString(R.string.app_location_copy));
         });
         ImageButton ibShare = poiView.findViewById(R.id.poi_share);
-        ibShare.setOnClickListener(v -> ShareUtils.shareText(MainActivity.this, "分享位置", poiLongitude.getText()+","+poiLatitude.getText()));
+        ibShare.setOnClickListener(v -> GoUtils.shareText(MainActivity.this, "分享位置", poiLongitude.getText()+","+poiLatitude.getText()));
         ImageButton ibFly = poiView.findViewById(R.id.poi_fly);
-        ibFly.setOnClickListener(this::doGoLocation);
+        ibFly.setOnClickListener(v -> { if (mLocationController != null) mLocationController.onClick(v); });
         mGeoCoder = GeoCoder.newInstance();
         mGeoCoder.setOnGetGeoCodeResultListener(new OnGetGeoCoderResultListener() {
             @Override
@@ -1120,17 +1063,8 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
             }
         });
 
-        mSensorManager = (SensorManager) getSystemService(SENSOR_SERVICE);// 获取传感器管理服务
-        if (mSensorManager != null) {
-            mSensorAccelerometer = mSensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
-            if (mSensorAccelerometer != null) {
-                mSensorManager.registerListener(this, mSensorAccelerometer, SensorManager.SENSOR_DELAY_UI);
-            }
-            mSensorMagnetic = mSensorManager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD);
-            if (mSensorMagnetic != null) {
-                mSensorManager.registerListener(this, mSensorMagnetic, SensorManager.SENSOR_DELAY_UI);
-            }
-        }
+        mSensorController = new SensorController();
+        mSensorController.init(this);
     }
 
     //开启地图的定位图层
@@ -1161,7 +1095,7 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
 
                         MyLocationData locData = new MyLocationData.Builder()
                                 .accuracy(bdLocation.getRadius())
-                                .direction(mCurrentDirection)
+                                .direction(mSensorController.mCurrentDirection)
                                 .latitude(latitude)
                                 .longitude(longitude).build();
                         mBaiduMap.setMyLocationData(locData);
@@ -1222,7 +1156,7 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         locationOption.setLocationNotify(true);
         //可选，默认true，定位SDK内部是一个SERVICE，并放到了独立进程，设置是否在stop的时候杀死这个进程，默认不杀死
         locationOption.setIgnoreKillProcess(true);
-        //可选，默认false，设置是否需要位置语义化结果，可以在BDLocation.getLocationDescribe里得到，结果类似于“在北京天安门附近”
+        //可选，默认false，设置是否需要位置语义化结果，可以在BDLocation.getLocationDescribe里得到，结果类似于"在北京天安门附近"
         locationOption.setIsNeedLocationDescribe(false);
         //可选，默认false，设置是否需要POI结果，可以在BDLocation.getPoiList里得到
         locationOption.setIsNeedLocationPoiList(false);
@@ -1328,7 +1262,7 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         MyLocationData locData = new MyLocationData.Builder()
                 .latitude(mCurrentLat)
                 .longitude(mCurrentLon)
-                .direction(mCurrentDirection)
+                .direction(mSensorController.mCurrentDirection)
                 .build();
         mBaiduMap.setMyLocationData(locData);
 
@@ -1336,74 +1270,6 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         builder.target(new LatLng(mCurrentLat, mCurrentLon)).zoom(18.0f);
         mBaiduMap.animateMapStatus(MapStatusUpdateFactory.newMapStatus(builder.build()));
     }
-
-//    //坐标转换
-//    private void transformCoordinate(final String longitude, final String latitude) {
-//        final double error = 0.00000001;
-//        final String safeCode = getResources().getString(R.string.safecode);
-//        final String ak = getResources().getString(R.string.ak);
-//        String mapApiUrl = "https://api.map.baidu.com/geoconv/v1/?coords=" + longitude + "," + latitude +
-//                "&from=5&to=3&ak=" + ak + "&mcode=" + safeCode;
-//
-//        okhttp3.Request request = new okhttp3.Request.Builder().url(mapApiUrl).get().build();
-//        final Call call = mOkHttpClient.newCall(request);
-//        call.enqueue(new Callback() {
-//            @Override
-//            public void onFailure(@NonNull Call call, @NonNull IOException e) {
-//                XLog.e("ERROR: HTTP GET FAILED");
-//                //http 请求失败 离线转换坐标系
-//                double[] latLng = MapUtils.bd2wgs(Double.parseDouble(longitude), Double.parseDouble(latitude));
-//                mCurLng = latLng[0];
-//                mCurLat = latLng[1];
-//            }
-//
-//            @Override
-//            public void onResponse(@NonNull Call call, @NonNull okhttp3.Response response) throws IOException {
-//                ResponseBody responseBody = response.body();
-//                if (responseBody != null) {
-//                    String resp = responseBody.string();
-//                    try {
-//                        JSONObject getRetJson = new JSONObject(resp);
-//                        if (Integer.parseInt(getRetJson.getString("status")) == 0) {
-//                            JSONArray coordinateArr = getRetJson.getJSONArray("result");
-//                            JSONObject coordinate = coordinateArr.getJSONObject(0);
-//                            String gcj02Longitude = coordinate.getString("x");
-//                            String gcj02Latitude = coordinate.getString("y");
-//                            BigDecimal bigDecimalGcj02Longitude = BigDecimal.valueOf(Double.parseDouble(gcj02Longitude));
-//                            BigDecimal bigDecimalGcj02Latitude = BigDecimal.valueOf(Double.parseDouble(gcj02Latitude));
-//                            BigDecimal bigDecimalBd09Longitude = BigDecimal.valueOf(Double.parseDouble(longitude));
-//                            BigDecimal bigDecimalBd09Latitude = BigDecimal.valueOf(Double.parseDouble(latitude));
-//                            double gcj02LongitudeDouble = bigDecimalGcj02Longitude.setScale(9, RoundingMode.HALF_UP).doubleValue();
-//                            double gcj02LatitudeDouble = bigDecimalGcj02Latitude.setScale(9, RoundingMode.HALF_UP).doubleValue();
-//                            double bd09LongitudeDouble = bigDecimalBd09Longitude.setScale(9, RoundingMode.HALF_UP).doubleValue();
-//                            double bd09LatitudeDouble = bigDecimalBd09Latitude.setScale(9, RoundingMode.HALF_UP).doubleValue();
-//
-//                            //如果bd09转gcj02 结果误差很小  认为该坐标在国外
-//                            if ((Math.abs(gcj02LongitudeDouble - bd09LongitudeDouble)) <= error && (Math.abs(gcj02LatitudeDouble - bd09LatitudeDouble)) <= error) {
-//                                mCurLat = Double.parseDouble(latitude);
-//                                mCurLng = Double.parseDouble(longitude);
-//                            } else {
-//                                double[] latLng = MapUtils.gcj02towgs84(Double.parseDouble(gcj02Longitude), Double.parseDouble(gcj02Latitude));
-//                                mCurLng = latLng[0];
-//                                mCurLat = latLng[1];
-//                            }
-//                        } else {
-//                            XLog.e("ERROR:http get ");
-//                            double[] latLng = MapUtils.bd2wgs(Double.parseDouble(longitude), Double.parseDouble(latitude));
-//                            mCurLng = latLng[0];
-//                            mCurLat = latLng[1];
-//                        }
-//                    } catch (JSONException e) {
-//                        XLog.e("ERROR: resolve json");
-//                        e.printStackTrace();
-//                        double[] latLng = MapUtils.bd2wgs(Double.parseDouble(longitude), Double.parseDouble(latitude));
-//                        mCurLng = latLng[0];
-//                        mCurLat = latLng[1];
-//                    }
-//                }
-//            }
-//        });
-//    }
 
     // 在地图上显示位置
     public static boolean showLocation(String name, String bd09Longitude, String bd09Latitude) {
@@ -1425,104 +1291,6 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         }
 
         return ret;
-    }
-
-    private void initGoBtn() {
-        mButtonStart = findViewById(R.id.faBtnStart);
-        mButtonStart.setOnClickListener(this::doGoLocation);
-    }
-
-    private void startGoLocation() {
-
-        Intent serviceGoIntent = new Intent(MainActivity.this, ServiceGo.class);
-        bindService(serviceGoIntent, mConnection, BIND_AUTO_CREATE);    // 绑定服务和活动，之后活动就可以去调服务的方法了
-        double[] latLng = MapUtils.bd2wgs(mMarkLatLngMap.longitude, mMarkLatLngMap.latitude);
-        if (latLng0 !=0.0){
-            latLng[0]=latLng0;
-            latLng[1]=latLng1;
-        }
-        serviceGoIntent.putExtra(LNG_MSG_ID, latLng[0]);
-        serviceGoIntent.putExtra(LAT_MSG_ID, latLng[1]);
-        double alt = Double.parseDouble(sharedPreferences.getString("setting_altitude", "55.0"));
-        serviceGoIntent.putExtra(ALT_MSG_ID, alt);
-
-        startForegroundService(serviceGoIntent);
-        XLog.d("startForegroundService: ServiceGo");
-
-        isMockServStart = true;
-    }
-
-    private void stopGoLocation() {
-        unbindService(mConnection); // 解绑服务，服务要记得解绑，不要造成内存泄漏
-        Intent serviceGoIntent = new Intent(MainActivity.this, ServiceGo.class);
-        stopService(serviceGoIntent);
-        isMockServStart = false;
-    }
-
-    private void doGoLocation(View v) {
-
-        // 飞行模式下没有网络，但 GPS 仍然可用，仅警告不拦截
-        if (!GoUtils.isNetworkAvailable(this)) {
-            Snackbar.make(v, "当前无网络连接，地图可能无法显示（GPS 模拟继续）", Snackbar.LENGTH_LONG)
-                    .setAction("Action", null).show();
-        }
-
-        if (!GoUtils.isGpsOpened(this)) {
-            GoUtils.showEnableGpsDialog(this);
-            return;
-        }
-
-        if (!Settings.canDrawOverlays(getApplicationContext())) {//悬浮窗权限判断
-            GoUtils.showEnableFloatWindowDialog(this);
-            XLog.e("无悬浮窗权限!");
-            return;
-        }
-
-        if (isMockServStart) {
-            if (mMarkLatLngMap == null) {
-                stopGoLocation();
-                Snackbar.make(v, "模拟位置已终止", Snackbar.LENGTH_LONG)
-                        .setAction("Action", null).show();
-                mButtonStart.setImageResource(R.drawable.ic_position);
-            } else {
-                double[] latLng = MapUtils.bd2wgs(mMarkLatLngMap.longitude, mMarkLatLngMap.latitude);
-                double alt = Double.parseDouble(sharedPreferences.getString("setting_altitude", "55.0"));
-                if (latLng0 !=0.0){
-                    latLng[0]=latLng0;
-                    latLng[1]=latLng1;
-                }
-
-                mServiceBinder.setPosition(latLng[0], latLng[1], alt);
-                Snackbar.make(v, "已传送到新位置", Snackbar.LENGTH_LONG)
-                        .setAction("Action", null).show();
-
-                recordCurrentLocation(mMarkLatLngMap.longitude, mMarkLatLngMap.latitude);
-
-                mBaiduMap.clear();
-                mMarkLatLngMap = null;
-            }
-        } else {
-
-            if (!GoUtils.isAllowMockLocation(this)) {
-                GoUtils.showEnableMockLocationDialog(this);
-                XLog.e("无模拟位置权限!");
-            } else {
-                if (mMarkLatLngMap == null) {
-                    Snackbar.make(v, "请先点击地图位置或者搜索位置", Snackbar.LENGTH_LONG)
-                            .setAction("Action", null).show();
-                } else {
-
-                    startGoLocation();
-                    mButtonStart.setImageResource(R.drawable.ic_fly);
-                    Snackbar.make(v, "模拟位置已启动", Snackbar.LENGTH_LONG)
-                            .setAction("Action", null).show();
-
-                    recordCurrentLocation(mMarkLatLngMap.longitude, mMarkLatLngMap.latitude);
-                    mBaiduMap.clear();
-                    mMarkLatLngMap = null;
-                }
-            }
-        }
     }
 
     /*============================== 历史记录 相关 ==============================*/
@@ -1567,7 +1335,7 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
     }
 
     // 记录请求的位置信息
-    private void recordCurrentLocation(double lng, double lat) {
+    void recordCurrentLocation(double lng, double lat) {
         //参数坐标系：bd09
         final String safeCode = getResources().getString(R.string.safecode);
         final String ak = getResources().getString(R.string.ak);
@@ -1661,7 +1429,7 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
             etSearch.setSelection(etSearch.getText().length());
             markMap();
 
-            // transformCoordinate(lng, lat);
+
             double[] latLng = MapUtils.bd2wgs(mMarkLatLngMap.longitude, mMarkLatLngMap.latitude);
 
             // mSearchList.setVisibility(View.GONE);
@@ -1699,7 +1467,7 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
                 etSearch.setSelection(etSearch.getText().length());
                 markMap();
 
-                // transformCoordinate(lng, lat);
+    
                 double[] latLng = MapUtils.bd2wgs(mMarkLatLngMap.longitude, mMarkLatLngMap.latitude);
 
                 //设置列表不可见
@@ -1808,423 +1576,7 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         return data;
     }
 
-    /*============================== 更新 相关 ==============================*/
-    private void initUpdateVersion() {
-        mDownloadManager =(DownloadManager) MainActivity.this.getSystemService(DOWNLOAD_SERVICE);
 
-        // 用于监听下载完成后，转到安装界面
-        mDownloadBdRcv = new BroadcastReceiver() {
-            @Override
-            public void onReceive(Context context, Intent intent) {
-                installNewVersion();
-            }
-        };
-        registerReceiver(mDownloadBdRcv, new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE));
-    }
-
-    private void checkUpdateVersion(boolean result) {
-        String mapApiUrl = "https://api.github.com/repos/zcshou/gogogo/releases/latest";
-
-        okhttp3.Request request = new okhttp3.Request.Builder().url(mapApiUrl).get().build();
-        final Call call = mOkHttpClient.newCall(request);
-        call.enqueue(new Callback() {
-            @Override
-            public void onFailure(@NonNull Call call, @NonNull IOException e) {
-                XLog.i("更新检测失败");
-            }
-
-            @Override
-            public void onResponse(@NonNull Call call, @NonNull okhttp3.Response response) throws IOException {
-                ResponseBody responseBody = response.body();
-                if (responseBody != null && 1==2) { //注释掉了更新模块
-                    String resp = responseBody.string();
-                    // 注意，该请求在子线程，不能直接操作界面
-                    runOnUiThread(() -> {
-                        try {
-                            JSONObject getRetJson = new JSONObject(resp);
-                            String curVersion = GoUtils.getVersionName(MainActivity.this);
-
-                            if (curVersion != null
-                                    && (!getRetJson.getString("name").contains(curVersion)
-                                    || !getRetJson.getString("tag_name").contains(curVersion))) {
-                                final android.app.AlertDialog alertDialog = new android.app.AlertDialog.Builder(MainActivity.this).create();
-                                alertDialog.show();
-                                alertDialog.setCancelable(false);
-                                Window window = alertDialog.getWindow();
-                                if (window != null) {
-                                    window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);      // 防止出现闪屏
-                                    window.setContentView(R.layout.update);
-                                    window.setGravity(Gravity.CENTER);
-                                    window.setWindowAnimations(R.style.DialogAnimFadeInFadeOut);
-
-                                    TextView updateTitle = window.findViewById(R.id.update_title);
-                                    updateTitle.setText(getRetJson.getString("name"));
-                                    TextView updateTime = window.findViewById(R.id.update_time);
-                                    updateTime.setText(getRetJson.getString("created_at"));
-                                    TextView updateCommit = window.findViewById(R.id.update_commit);
-                                    updateCommit.setText(getRetJson.getString("target_commitish"));
-
-                                    TextView updateContent = window.findViewById(R.id.update_content);
-                                    final Markwon markwon = Markwon.create(MainActivity.this);
-                                    markwon.setMarkdown(updateContent, getRetJson.getString("body"));
-
-                                    Button updateCancel = window.findViewById(R.id.update_ignore);
-                                    updateCancel.setOnClickListener(v -> alertDialog.cancel());
-
-                                    /* 这里用来保存下载地址 */
-                                    JSONArray jsonArray = new JSONArray(getRetJson.getString("assets"));
-                                    JSONObject jsonObject = jsonArray.getJSONObject(0);
-                                    String download_url = jsonObject.getString("browser_download_url");
-                                    mUpdateFilename = jsonObject.getString("name");
-
-                                    Button updateAgree = window.findViewById(R.id.update_agree);
-                                    updateAgree.setOnClickListener(v -> {
-                                        alertDialog.cancel();
-                                        GoUtils.DisplayToast(MainActivity.this, getResources().getString(R.string.update_downloading));
-                                        downloadNewVersion(download_url);
-                                    });
-                                }
-                            } else {
-                                if (result) {
-                                    GoUtils.DisplayToast(MainActivity.this, getResources().getString(R.string.update_last));
-                                }
-                            }
-                        } catch (JSONException e) {
-                            XLog.e("ERROR: resolve json");
-                        }
-                    });
-                }
-            }
-        });
-    }
-
-    private void downloadNewVersion(String url) {
-        if (mDownloadManager == null) {
-            return;
-        }
-
-        DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
-        request.setAllowedOverRoaming(false);
-        request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-        request.setTitle(GoUtils.getAppName(this));
-        request.setDescription("正在下载新版本...");
-        request.setMimeType("application/vnd.android.package-archive");
-
-        // DownloadManager不会覆盖已有的同名文件，需要自己来删除已存在的文件
-        File file = new File(getExternalFilesDir("Updates"), mUpdateFilename);
-        if (file.exists()) {
-            if(!file.delete()) {
-                return;
-            }
-        }
-        request.setDestinationUri(Uri.fromFile(file));
-
-        mDownloadId = mDownloadManager.enqueue(request);
-    }
-
-    private void installNewVersion() {
-        Intent install = new Intent(Intent.ACTION_VIEW);
-        Uri downloadFileUri = mDownloadManager.getUriForDownloadedFile(mDownloadId);
-        File file = new File(getExternalFilesDir("Updates"), mUpdateFilename);
-        if (downloadFileUri != null) {
-            install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-            // 在Broadcast中启动活动需要添加Intent.FLAG_ACTIVITY_NEW_TASK
-            install.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);    //添加这一句表示对目标应用临时授权该Uri所代表的文件
-            install.addCategory("android.intent.category.DEFAULT");
-            install.setDataAndType(ShareUtils.getUriFromFile(MainActivity.this, file), "application/vnd.android.package-archive");
-            startActivity(install);
-        } else {
-            Intent intent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()));
-            intent.addCategory("android.intent.category.DEFAULT");
-            startActivity(intent);
-        }
-    }
-
-    // 添加定制水印的方法（支持多行水印，自动适配分辨率）
-    private Bitmap addCustomWatermark(String imagePath, String dynamicAddress) throws IOException {
-        // 解码原图
-        Bitmap originalBitmap = BitmapFactory.decodeFile(imagePath);
-        if (originalBitmap == null) {
-            throw new IOException("无法解码图片文件");
-        }
-
-        // 创建可编辑的位图副本
-        Bitmap mutableBitmap = originalBitmap.copy(Bitmap.Config.ARGB_8888, true);
-        Canvas canvas = new Canvas(mutableBitmap);
-
-        // 计算适配比例（基于目标分辨率3880x5184）
-        final float targetWidth = 3072f;
-        final float targetHeight = 4096f;
-        float scaleX = mutableBitmap.getWidth() / targetWidth;
-        float scaleY = mutableBitmap.getHeight() / targetHeight;
-        float scale = Math.min(scaleX, scaleY); // 取最小比例保证完全显示
-
-        // 绘制左上角时间水印（拆分日期和时间）
-        drawVerticalLine(canvas, mutableBitmap, scale);
-        drawDate(canvas, mutableBitmap, scale);
-        drawTime(canvas, mutableBitmap, scale);
-
-        // 绘制右下角水印（拆分地址和姓名）
-        drawAddressWithIcon(canvas, mutableBitmap, dynamicAddress, scale);
-
-        // 绘制装饰性水印（保留钉钉图标）
-        drawDingdingIcon(canvas, scale);
-        //drawDingTalkWatermark(canvas, mutableBitmap);
-        return mutableBitmap;
-    }
-
-// ==================== 适配方法 ====================
-    /**
-     * 根据缩放比例计算适配后的数值
-     * @param originalValue 原始数值
-     * @param scale 缩放比例
-     * @return 适配后的数值
-     */
-    private float calculateScaledValue(float originalValue, float scale) {
-        return originalValue * scale;
-    }
-
-    /**
-     * 根据缩放比例计算适配后的X坐标
-     * @param originalX 原始X坐标
-     * @param scale 缩放比例
-     * @return 适配后的X坐标
-     */
-    private float calculateScaledX(float originalX, float scale) {
-        return originalX * scale;
-    }
-
-    /**
-     * 根据缩放比例计算适配后的Y坐标
-     * @param originalY 原始Y坐标
-     * @param scale 缩放比例
-     * @return 适配后的Y坐标
-     */
-    private float calculateScaledY(float originalY, float scale) {
-        return originalY * scale;
-    }
-
-// ==================== 左上角时间水印拆分 ====================
-    /**
-     * 绘制垂直分割线
-     * @param canvas 画布对象
-     * @param mutableBitmap 可编辑位图
-     * @param scale 缩放比例
-     */
-    private void drawVerticalLine(Canvas canvas, Bitmap mutableBitmap, float scale) {
-        // 创建线条绘制画笔
-        Paint linePaint = new Paint();
-        linePaint.setColor(LINE_COLOR); // 设置线条颜色
-        linePaint.setStyle(Paint.Style.STROKE); // 设置绘制样式为描边
-        linePaint.setStrokeWidth(calculateScaledValue(30f, scale)); // 设置线条粗细并适配缩放
-        linePaint.setAntiAlias(true); // 启用抗锯齿
-        linePaint.setMaskFilter(new BlurMaskFilter(1f, BlurMaskFilter.Blur.NORMAL)); // 设置模糊效果
-
-        // 计算竖线起点和终点坐标（使用原始坐标按比例缩放）
-        float startX = calculateScaledX(177f, scale); // 起点X坐标
-        float startY = calculateScaledY(80f, scale);  // 起点Y坐标
-        float endX = startX;                          // 终点X坐标（与起点相同，形成垂直线）
-        float endY = calculateScaledY(540f, scale);   // 终点Y坐标
-
-        // 在画布上绘制垂直线
-        canvas.drawLine(startX, startY, endX, endY, linePaint);
-    }
-
-    /**
-     * 创建基础文本绘制画笔
-     * @param scale 缩放比例
-     * @return 配置好的Paint对象
-     */
-    private Paint createBasePaint(float scale) {
-        Paint paint = new Paint(); // 创建新的画笔对象
-        applyTextPaintSettings(paint, scale); // 应用文本绘制设置
-        return paint; // 返回配置好的画笔
-    }
-
-    /**
-     * 应用通用的文本绘制设置
-     * @param paint 待设置的画笔对象
-     * @param scale 缩放比例
-     */
-    private void applyTextPaintSettings(Paint paint, float scale) {
-        paint.setColor(LINE_COLOR); // 设置文字颜色
-        paint.setAntiAlias(true); // 启用抗锯齿，使文字边缘更平滑
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            paint.setSubpixelText(true); // Android 8.0+启用亚像素文本渲染
-        }
-        // 设置文字模糊效果，增加视觉层次感
-        paint.setMaskFilter(new BlurMaskFilter(1f, BlurMaskFilter.Blur.NORMAL));
-        // 根据缩放比例调整字体大小
-        paint.setTextSize(calculateScaledValue(paint.getTextSize(), scale));
-    }
-
-    // 日期水印
-    private void drawDate(Canvas canvas, Bitmap mutableBitmap, float scale) {
-        // 创建日期绘制画笔
-        Paint datePaint = createBasePaint(scale);
-        // 设置字体类型为无衬线字体
-        datePaint.setTypeface(Typeface.SANS_SERIF);
-        // 设置日期字体大小
-        datePaint.setTextSize(calculateScaledValue(95f, scale));
-        // 设置文字水平拉伸比例
-        datePaint.setTextScaleX(1.24f);
-        // 设置文字对齐方式为左对齐
-        datePaint.setTextAlign(Paint.Align.LEFT);
-
-        // 获取当前日期并格式化
-        String currentDate = new SimpleDateFormat("yyyy.MM.dd EEEE", Locale.getDefault()).format(new Date());
-        // 计算日期文字的X坐标
-        float startX = calculateScaledX(280f, scale);
-        // 计算日期文字的Y坐标
-        float topY = calculateScaledY(400f, scale);
-
-        // 在画布上绘制日期文字
-        canvas.drawText(currentDate, startX, topY, datePaint);
-    }
-
-    // 绘制时间
-    private void drawTime(Canvas canvas, Bitmap mutableBitmap, float scale) {
-        // 创建时间绘制画笔
-        Paint timePaint = createBasePaint(scale);
-        // 设置字体类型为无衬线字体
-        timePaint.setTypeface(Typeface.SANS_SERIF);
-        // 设置时间字体大小
-        timePaint.setTextSize(calculateScaledValue(215f, scale));
-        // 设置文字对齐方式为左对齐
-        timePaint.setTextAlign(Paint.Align.LEFT);
-        // 设置文字水平拉伸比例
-        timePaint.setTextScaleX(1.10f);
-
-        // 获取当前时间并格式化
-        String currentTime = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
-        // 计算时间文字的X坐标
-        float startX = calculateScaledX(285f, scale);
-        // 计算时间文字的Y坐标
-        float topY = calculateScaledY(255f, scale);
-
-        // 在画布上绘制时间文字
-        canvas.drawText(currentTime, startX, topY, timePaint);
-    }
-
-    /**
-     * 绘制地址信息和用户姓名，两者使用相同的字体大小
-     * @param canvas 画布对象
-     * @param mutableBitmap 可编辑位图
-     * @param dynamicAddress 动态地址信息
-     * @param scale 缩放比例
-     */
-    private void drawAddressWithIcon(Canvas canvas, Bitmap mutableBitmap, String dynamicAddress, float scale) {
-        // 创建地址绘制画笔
-        Paint addressPaint = createBasePaint(scale);
-        // 设置地址字体大小（与姓名保持一致）
-        addressPaint.setTextSize(calculateScaledValue(100f, scale));
-        // 设置文字对齐方式为右对齐
-        addressPaint.setTextAlign(Paint.Align.RIGHT);
-
-        // 加载并缩放地址图标
-        Bitmap dili = scaleWatermark(R.drawable.dili, 0.8f * scale);
-        // 测量地址文字的宽度
-        float textWidth = addressPaint.measureText(dynamicAddress);
-        // 计算地址文字的高度
-        float textHeight = -addressPaint.ascent() + addressPaint.descent();
-
-        // 定义右边距和底边距
-        final float paddingRight = calculateScaledX(162f, scale);
-        final float paddingBottom = calculateScaledY(40f, scale);
-        // 定义图标与文字之间的间距
-        final float iconTextSpacing = calculateScaledX(10f, scale);
-        // 定义垂直方向上的间距
-        final float verticalSpacing = calculateScaledY(15f, scale);
-
-        // 计算地址文字的X坐标（右对齐）
-        float textX = mutableBitmap.getWidth() - paddingRight;
-        // 计算地址文字的Y坐标
-        float textY = mutableBitmap.getHeight() - paddingBottom - textHeight/2;
-
-        // 绘制地址文字
-        canvas.drawText(dynamicAddress, textX, textY, addressPaint);
-        // 计算地址图标的X坐标
-        float iconX = textX - textWidth - iconTextSpacing - dili.getWidth();
-        // 计算地址图标的Y坐标
-        float iconY = textY + (textHeight - dili.getHeight())/2 - calculateScaledY(100f, scale);
-        // 绘制地址图标
-        canvas.drawBitmap(dili, iconX, iconY, new Paint());
-
-        // 创建姓名绘制画笔
-        Paint namePaint = createBasePaint(scale);
-        // 设置姓名字体大小（与地址保持一致）
-        namePaint.setTextSize(calculateScaledValue(100f, scale));
-        // 设置文字对齐方式为右对齐
-        namePaint.setTextAlign(Paint.Align.RIGHT);
-
-        // 定义姓名内容
-        String name = "陈万林";
-        // 测量姓名文字的宽度
-        float nameWidth = namePaint.measureText(name);
-        // 计算姓名文字的高度
-        float nameHeight = -namePaint.ascent() + namePaint.descent();
-
-        // 计算姓名文字的X坐标（右对齐，与地址在同一列）
-        float nameX = textX;
-        // 计算姓名文字的Y坐标（位于地址上方）
-        float nameY = textY - textHeight - verticalSpacing;
-
-        // 加载并缩放头像图标
-        Bitmap touxiang = scaleWatermark(R.drawable.touxiang, 0.8f * scale);
-        // 计算头像的X坐标（位于姓名左侧）
-        float avatarX = nameX - nameWidth - iconTextSpacing - touxiang.getWidth() - calculateScaledX(20f, scale);
-        // 计算头像的Y坐标
-        float avatarY = nameY - calculateScaledY(120f, scale);
-
-        // 绘制姓名文字
-        canvas.drawText(name, nameX, nameY-20, namePaint);
-        // 绘制头像图标
-        canvas.drawBitmap(touxiang, avatarX, avatarY, new Paint());
-    }
-
-// ==================== 装饰性水印钉钉 ====================
-    /**
-     * 绘制钉钉图标
-     * @param canvas 画布对象
-     * @param scale 缩放比例
-     */
-    private void drawDingdingIcon(Canvas canvas, float scale) {
-        // 创建绘制画笔
-        Paint paint = new Paint();
-        // 创建颜色矩阵用于调整颜色
-        ColorMatrix colorMatrix = new ColorMatrix();
-        // 设置颜色缩放（保持原色）
-        colorMatrix.setScale(1, 1, 1, 1);
-        // 创建颜色过滤器
-        ColorMatrixColorFilter filter = new ColorMatrixColorFilter(colorMatrix);
-        // 应用颜色过滤器
-        paint.setColorFilter(filter);
-        // 设置透明度
-        paint.setAlpha(128);
-        // 设置混合模式
-        paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_OVER));
-
-        // 加载并缩放钉钉图标
-        Bitmap dingding = scaleWatermark(R.drawable.dingding, 0.3f * scale);
-        // 在指定位置绘制钉钉图标
-        canvas.drawBitmap(dingding, calculateScaledX(335f, scale), calculateScaledY(425f, scale), paint);
-    }
-
-    /**
-     * 通用水印缩放方法
-     * @param resId 资源ID
-     * @param scaleFactor 缩放因子
-     * @return 缩放后的位图
-     */
-    private Bitmap scaleWatermark(int resId, float scaleFactor) {
-        // 解码原始资源图片
-        Bitmap original = BitmapFactory.decodeResource(getResources(), resId);
-        // 创建缩放后的位图
-        return Bitmap.createScaledBitmap(original,
-                (int)(original.getWidth() * scaleFactor),
-                (int)(original.getHeight() * scaleFactor), true);
-    }
 
 
 
