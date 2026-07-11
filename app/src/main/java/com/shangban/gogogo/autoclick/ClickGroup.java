@@ -1,4 +1,4 @@
-﻿package com.shangban.gogogo.autoclick;
+package com.shangban.gogogo.autoclick;
 
 import java.io.Serializable;
 import java.util.ArrayList;

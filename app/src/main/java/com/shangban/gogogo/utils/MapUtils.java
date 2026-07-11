@@ -1,4 +1,4 @@
-﻿package com.shangban.gogogo.utils;
+package com.shangban.gogogo.utils;
 
 public class MapUtils {
 

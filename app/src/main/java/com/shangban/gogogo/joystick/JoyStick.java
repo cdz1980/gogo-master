@@ -1,4 +1,4 @@
-﻿package com.shangban.gogogo.joystick;
+package com.shangban.gogogo.joystick;
 
 import android.annotation.SuppressLint;
 import android.content.Context;

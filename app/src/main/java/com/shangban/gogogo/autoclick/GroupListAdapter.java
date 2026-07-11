@@ -1,4 +1,4 @@
-﻿package com.shangban.gogogo.autoclick;
+package com.shangban.gogogo.autoclick;
 
 import android.view.LayoutInflater;
 import android.view.View;

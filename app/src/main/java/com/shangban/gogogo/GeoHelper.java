@@ -1,4 +1,4 @@
-﻿package com.shangban.gogogo;
+package com.shangban.gogogo;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;

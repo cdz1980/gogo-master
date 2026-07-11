@@ -1,4 +1,4 @@
-﻿package com.shangban.gogogo.joystick;
+package com.shangban.gogogo.joystick;
 
 import android.content.Context;
 import android.graphics.Bitmap;

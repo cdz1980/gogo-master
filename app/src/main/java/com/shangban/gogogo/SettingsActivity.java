@@ -1,4 +1,4 @@
-﻿package com.shangban.gogogo;
+package com.shangban.gogogo;
 
 import android.os.Bundle;
 import android.view.MenuItem;

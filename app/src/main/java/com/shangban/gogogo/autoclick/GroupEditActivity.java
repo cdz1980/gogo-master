@@ -1,4 +1,4 @@
-﻿package com.shangban.gogogo.autoclick;
+package com.shangban.gogogo.autoclick;
 
 import android.content.BroadcastReceiver;
 import android.content.Context;

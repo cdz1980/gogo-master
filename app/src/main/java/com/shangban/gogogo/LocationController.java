@@ -1,4 +1,4 @@
-﻿package com.shangban.gogogo;
+package com.shangban.gogogo;
 
 import android.content.ComponentName;
 import android.content.Intent;

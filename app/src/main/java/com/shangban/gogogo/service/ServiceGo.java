@@ -1,4 +1,4 @@
-﻿package com.shangban.gogogo.service;
+package com.shangban.gogogo.service;
 
 import android.annotation.SuppressLint;
 import android.app.Notification;

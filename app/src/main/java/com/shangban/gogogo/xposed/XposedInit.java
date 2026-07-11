@@ -1,4 +1,4 @@
-﻿package com.shangban.gogogo.xposed;
+package com.shangban.gogogo.xposed;
 
 import android.location.GnssStatus;
 import android.location.GpsStatus;

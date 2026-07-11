@@ -1,4 +1,4 @@
-﻿package com.shangban.gogogo;
+package com.shangban.gogogo;
 
 import android.Manifest;
 import android.annotation.SuppressLint;

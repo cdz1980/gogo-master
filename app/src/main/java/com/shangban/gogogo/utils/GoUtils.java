@@ -1,4 +1,4 @@
-﻿package com.shangban.gogogo.utils;
+package com.shangban.gogogo.utils;
 
 import android.annotation.SuppressLint;
 import android.content.Context;

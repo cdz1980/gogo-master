@@ -1,4 +1,4 @@
-﻿package com.shangban.gogogo;
+package com.shangban.gogogo;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;

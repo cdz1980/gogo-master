@@ -1,4 +1,4 @@
-﻿package com.shangban.gogogo.database;
+package com.shangban.gogogo.database;
 
 import android.content.ContentValues;
 import android.content.Context;
