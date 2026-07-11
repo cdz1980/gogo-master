@@ -59,13 +59,16 @@ public class JoyStick extends View {
     private WindowManager.LayoutParams mWindowParamCurrent;
     private WindowManager mWindowManager;
     private int mCurWin = WINDOW_TYPE_JOYSTICK;
-    private final LayoutInflater inflater;
-    private boolean isWalk;
-    private ImageButton btnWalk;
-    private boolean isRun;
-    private ImageButton btnRun;
-    private boolean isBike;
-    private ImageButton btnBike;
+    private LayoutInflater inflater;
+    private static final int MODE_WALK = 0;
+    private static final int MODE_RUN = 1;
+    private static final int MODE_BIKE = 2;
+    private final boolean[] mTravelMode = {true, false, false};
+    private final ImageButton[] mModeButtons = new ImageButton[3];
+    private final String[] mModePrefKeys = {"setting_walk", "setting_run", "setting_bike"};
+    private final int[] mModeDefaultRes = {R.string.setting_walk_default,
+            R.string.setting_run_default, R.string.setting_bike_default};
+    private final double[] mModeDefaultSpeed = {1.2, 3.6, 10.0};
     private JoyStickClickListener mListener;
 
     // 移动
@@ -78,7 +81,7 @@ public class JoyStick extends View {
     private double mR = 0;
     private double disLng = 0;
     private double disLat = 0;
-    private final SharedPreferences sharedPreferences;
+    private SharedPreferences sharedPreferences;
     /* 历史记录悬浮窗相关 */
     private FrameLayout mHistoryLayout;
     private final List<Map<String, Object>> mAllRecord = new ArrayList<> ();
@@ -97,45 +100,22 @@ public class JoyStick extends View {
     public JoyStick(Context context) {
         super(context);
         this.mContext = context;
-
-        sharedPreferences = PreferenceManager.getDefaultSharedPreferences(mContext);
-
-        initWindowManager();
-
-        inflater = LayoutInflater.from(mContext);
-
-        if (inflater != null) {
-            initJoyStickView();
-
-            initJoyStickMapView();
-
-            initHistoryView();
-        }
+        init();
     }
 
     public JoyStick(Context context, AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
         this.mContext = context;
-
-        sharedPreferences = PreferenceManager.getDefaultSharedPreferences(mContext);
-
-        initWindowManager();
-
-        inflater = LayoutInflater.from(mContext);
-
-        if (inflater != null) {
-            initJoyStickView();
-
-            initJoyStickMapView();
-
-            initHistoryView();
-        }
+        init();
     }
 
     public JoyStick(Context context, AttributeSet attrs) {
         super(context, attrs);
         this.mContext = context;
+        init();
+    }
 
+    private void init() {
         sharedPreferences = PreferenceManager.getDefaultSharedPreferences(mContext);
 
         initWindowManager();
@@ -296,62 +276,15 @@ public class JoyStick extends View {
             }
         });
 
-        /* 步行按键的点击处理 */
-        btnWalk = mJoystickLayout.findViewById(R.id.joystick_walk);
-        btnWalk.setOnClickListener(v -> {
-            if (!isWalk) {
-                btnWalk.setColorFilter(getResources().getColor(R.color.colorAccent, mContext.getTheme()));
-                isWalk = true;
-                btnRun.setColorFilter(getResources().getColor(R.color.black, mContext.getTheme()));
-                isRun = false;
-                btnBike.setColorFilter(getResources().getColor(R.color.black, mContext.getTheme()));
-                isBike = false;
-                try {
-                    mSpeed = Double.parseDouble(sharedPreferences.getString("setting_walk", getResources().getString(R.string.setting_walk_default)));
-                } catch (NumberFormatException e) {  // GOOD: The exception is caught.
-                    mSpeed = 1.2;
-                }
-            }
-        });
+        /* 三种出行模式按钮：步行 / 跑步 / 自行车，互斥选中并读取对应速度偏好 */
+        mModeButtons[MODE_WALK] = mJoystickLayout.findViewById(R.id.joystick_walk);
+        mModeButtons[MODE_RUN] = mJoystickLayout.findViewById(R.id.joystick_run);
+        mModeButtons[MODE_BIKE] = mJoystickLayout.findViewById(R.id.joystick_bike);
+        for (int i = 0; i < mModeButtons.length; i++) {
+            bindModeButton(i);
+        }
         /* 默认为步行 */
-        isWalk = true;
-        btnWalk.setColorFilter(getResources().getColor(R.color.colorAccent, mContext.getTheme()));
-        /* 跑步按键的点击处理 */
-        isRun = false;
-        btnRun = mJoystickLayout.findViewById(R.id.joystick_run);
-        btnRun.setOnClickListener(v -> {
-            if (!isRun) {
-                btnRun.setColorFilter(getResources().getColor(R.color.colorAccent, mContext.getTheme()));
-                isRun = true;
-                btnWalk.setColorFilter(getResources().getColor(R.color.black, mContext.getTheme()));
-                isWalk = false;
-                btnBike.setColorFilter(getResources().getColor(R.color.black, mContext.getTheme()));
-                isBike = false;
-                try {
-                    mSpeed = Double.parseDouble(sharedPreferences.getString("setting_run", getResources().getString(R.string.setting_run_default)));
-                } catch (NumberFormatException e) {  // GOOD: The exception is caught.
-                    mSpeed = 3.6;
-                }
-            }
-        });
-        /* 自行车按键的点击处理 */
-        isBike = false;
-        btnBike = mJoystickLayout.findViewById(R.id.joystick_bike);
-        btnBike.setOnClickListener(v -> {
-            if (!isBike) {
-                btnBike.setColorFilter(getResources().getColor(R.color.colorAccent, mContext.getTheme()));
-                isBike = true;
-                btnWalk.setColorFilter(getResources().getColor(R.color.black, mContext.getTheme()));
-                isWalk = false;
-                btnRun.setColorFilter(getResources().getColor(R.color.black, mContext.getTheme()));
-                isRun = false;
-                try {
-                    mSpeed = Double.parseDouble(sharedPreferences.getString("setting_bike", getResources().getString(R.string.setting_bike_default)));
-                } catch (NumberFormatException e) {  // GOOD: The exception is caught.
-                    mSpeed = 10.0;
-                }
-            }
-        });
+        mModeButtons[MODE_WALK].setColorFilter(getResources().getColor(R.color.colorAccent, mContext.getTheme()));
         /* 停止模拟按钮点击处理 */
         ImageButton btnStop = mJoystickLayout.findViewById(R.id.joystick_stop);
         btnStop.setColorFilter(getResources().getColor(R.color.red, mContext.getTheme()));
@@ -378,6 +311,24 @@ public class JoyStick extends View {
             rckView.setVisibility(GONE);
             btnView.setVisibility(VISIBLE);
         }
+    }
+
+    // 绑定出行模式按钮：互斥选中并读取对应速度偏好（消除三个按钮的重复点击逻辑）
+    private void bindModeButton(int index) {
+        mModeButtons[index].setOnClickListener(v -> {
+            if (mTravelMode[index]) return;
+            for (int i = 0; i < mModeButtons.length; i++) {
+                mTravelMode[i] = (i == index);
+                mModeButtons[i].setColorFilter(getResources().getColor(
+                        i == index ? R.color.colorAccent : R.color.black, mContext.getTheme()));
+            }
+            try {
+                mSpeed = Double.parseDouble(sharedPreferences.getString(
+                        mModePrefKeys[index], getResources().getString(mModeDefaultRes[index])));
+            } catch (NumberFormatException e) {  // GOOD: The exception is caught.
+                mSpeed = mModeDefaultSpeed[index];
+            }
+        });
     }
 
     private void processDirection(boolean auto, double angle, double r) {
