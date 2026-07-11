@@ -97,4 +97,13 @@ public class HistoryHelper {
         }
         return result;
     }
+
+    /** 解析 "[经度:xxx 纬度:yyy]" 格式字符串，返回 {经度, 纬度} */
+    public static double[] parseLatLng(String text) {
+        String body = text.substring(text.indexOf('[') + 1, text.indexOf(']'));
+        String[] parts = body.split(" ");
+        double lng = Double.parseDouble(parts[0].substring(parts[0].indexOf(':') + 1));
+        double lat = Double.parseDouble(parts[1].substring(parts[1].indexOf(':') + 1));
+        return new double[]{lng, lat};
+    }
 }

@@ -467,15 +467,7 @@ public class JoyStick extends View {
 
         ImageButton btnGo = mMapLayout.findViewById(R.id.btnGo);
         btnGo.setOnClickListener(v -> {
-            // 关闭时清除焦点
-            mWindowParamCurrent.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                    | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
-                    | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN;
-            mWindowManager.updateViewLayout(mMapLayout, mWindowParamCurrent);
-
-            tips.setVisibility(VISIBLE);
-            mSearchView.clearFocus();
-            mSearchView.onActionViewCollapsed();
+            exitSearchMode(mMapLayout, mSearchView, tips);
 
             if (mMarkMapLngLat == null) {
                 GoUtils.DisplayToast(mContext, getResources().getString(R.string.app_error_location));
@@ -497,15 +489,8 @@ public class JoyStick extends View {
 
         ImageButton btnClose = mMapLayout.findViewById(R.id.map_close);
         btnClose.setOnClickListener(v -> {
-            // 关闭时清除焦点
-            mWindowParamCurrent.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                    | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
-                    | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN;
-
-            tips.setVisibility(VISIBLE);
+            exitSearchMode(mMapLayout, mSearchView, tips);
             mSearchLayout.setVisibility(GONE);
-            mSearchView.clearFocus();
-            mSearchView.onActionViewCollapsed();
 
             mCurWin = WINDOW_TYPE_JOYSTICK;
             show();
@@ -648,32 +633,15 @@ public class JoyStick extends View {
         noRecordText = mHistoryLayout.findViewById(R.id.joystick_his_record_no_textview);
         mRecordListView = mHistoryLayout.findViewById(R.id.joystick_his_record_list_view);
         mRecordListView.setOnItemClickListener((adapterView, view, i, l) -> {
-            // 关闭时清除焦点
-            mWindowParamCurrent.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                    | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
-                    | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN;
-            mWindowManager.updateViewLayout(mHistoryLayout, mWindowParamCurrent);
-
-            mSearchView.clearFocus();
-            mSearchView.onActionViewCollapsed();
-            tips.setVisibility(VISIBLE);
+            exitSearchMode(mHistoryLayout, mSearchView, tips);
 
             // wgs84坐标
-            String wgs84LatLng = (String) ((TextView) view.findViewById(R.id.WGSLatLngText)).getText();
-            wgs84LatLng = wgs84LatLng.substring(wgs84LatLng.indexOf('[') + 1, wgs84LatLng.indexOf(']'));
-            String[] wgs84latLngStr = wgs84LatLng.split(" ");
-            String wgs84Longitude = wgs84latLngStr[0].substring(wgs84latLngStr[0].indexOf(':') + 1);
-            String wgs84Latitude = wgs84latLngStr[1].substring(wgs84latLngStr[1].indexOf(':') + 1);
-
-            mListener.onPositionInfo(Double.parseDouble(wgs84Longitude), Double.parseDouble(wgs84Latitude), mAltitude);
+            double[] wgs84 = HistoryHelper.parseLatLng((String) ((TextView) view.findViewById(R.id.WGSLatLngText)).getText());
+            mListener.onPositionInfo(wgs84[0], wgs84[1], mAltitude);
 
             // 注意这里在选择位置之后需要刷新地图
-            String bdLatLng = (String) ((TextView) view.findViewById(R.id.BDLatLngText)).getText();
-            bdLatLng = bdLatLng.substring(bdLatLng.indexOf('[') + 1, bdLatLng.indexOf(']'));
-            String[] bdLatLngStr = bdLatLng.split(" ");
-            String bdLongitude = bdLatLngStr[0].substring(bdLatLngStr[0].indexOf(':') + 1);
-            String bdLatitude = bdLatLngStr[1].substring(bdLatLngStr[1].indexOf(':') + 1);
-            mCurMapLngLat = new LatLng(Double.parseDouble(bdLatitude), Double.parseDouble(bdLongitude));
+            double[] bd = HistoryHelper.parseLatLng((String) ((TextView) view.findViewById(R.id.BDLatLngText)).getText());
+            mCurMapLngLat = new LatLng(bd[1], bd[0]);
 
             GoUtils.DisplayToast(mContext, getResources().getString(R.string.app_location_ok));
         });
@@ -684,14 +652,7 @@ public class JoyStick extends View {
 
         ImageButton btnClose = mHistoryLayout.findViewById(R.id.joystick_his_close);
         btnClose.setOnClickListener(v -> {
-            // 关闭时清除焦点
-            mWindowParamCurrent.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                    | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
-                    | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN;
-
-            mSearchView.clearFocus();
-            mSearchView.onActionViewCollapsed();
-            tips.setVisibility(VISIBLE);
+            exitSearchMode(mHistoryLayout, mSearchView, tips);
 
             mCurWin = WINDOW_TYPE_JOYSTICK;
             show();
@@ -717,5 +678,16 @@ public class JoyStick extends View {
                 Log.e("JOYSTICK", "ERROR - showHistory");
             }
         }
+    }
+
+    // 退出搜索态：清除输入法焦点、折叠搜索框、恢复窗口不可聚焦并刷新布局（消除多处重复的 flags 重置）
+    private void exitSearchMode(View layout, SearchView searchView, TextView tips) {
+        mWindowParamCurrent.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+                | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN;
+        mWindowManager.updateViewLayout(layout, mWindowParamCurrent);
+        searchView.clearFocus();
+        searchView.onActionViewCollapsed();
+        tips.setVisibility(VISIBLE);
     }
 }

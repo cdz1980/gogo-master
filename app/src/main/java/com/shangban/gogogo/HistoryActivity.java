@@ -252,11 +252,9 @@ public class HistoryActivity extends BaseActivity {
             String bd09Latitude;
             String name;
             name = (String) ((TextView) view.findViewById(R.id.LocationText)).getText();
-            String bd09LatLng = (String) ((TextView) view.findViewById(R.id.BDLatLngText)).getText();
-            bd09LatLng = bd09LatLng.substring(bd09LatLng.indexOf('[') + 1, bd09LatLng.indexOf(']'));
-            String[] latLngStr = bd09LatLng.split(" ");
-            bd09Longitude = latLngStr[0].substring(latLngStr[0].indexOf(':') + 1);
-            bd09Latitude = latLngStr[1].substring(latLngStr[1].indexOf(':') + 1);
+            double[] bd09 = HistoryHelper.parseLatLng((String) ((TextView) view.findViewById(R.id.BDLatLngText)).getText());
+            bd09Longitude = String.valueOf(bd09[0]);
+            bd09Latitude = String.valueOf(bd09[1]);
 
             // Random offset
             if(sharedPreferences.getBoolean("setting_random_offset", false)) {
