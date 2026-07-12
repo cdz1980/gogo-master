@@ -231,21 +231,7 @@ public class AutoClickService extends AccessibilityService {
         LayoutInflater inflater = LayoutInflater.from(this);
         floatingView = inflater.inflate(R.layout.floating_auto_click, null);
 
-        int layoutType = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ?
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY :
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
-
-        floatingParams = new WindowManager.LayoutParams(
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                layoutType,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-                PixelFormat.TRANSLUCENT
-        );
-
-        floatingParams.gravity = Gravity.TOP | Gravity.START;
-        floatingParams.x = prefs.getInt("floating_x", 100);
-        floatingParams.y = prefs.getInt("floating_y", 300);
+        floatingParams = buildFloatingParams();
 
         setupFloatingButtons();
         setupDragListener(floatingView);
@@ -253,6 +239,21 @@ public class AutoClickService extends AccessibilityService {
         updateStatusDisplay();
 
         windowManager.addView(floatingView, floatingParams);
+    }
+
+    // 统一构建悬浮窗布局参数（消除 createFloatingControl 与 showFloatingControl 的重复，并修正 layoutType 死代码）
+    private WindowManager.LayoutParams buildFloatingParams() {
+        WindowManager.LayoutParams params = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                PixelFormat.TRANSLUCENT
+        );
+        params.gravity = Gravity.TOP | Gravity.START;
+        params.x = prefs.getInt("floating_x", 100);
+        params.y = prefs.getInt("floating_y", 300);
+        return params;
     }
 
     private void initGroupSpinner() {
@@ -405,26 +406,7 @@ public class AutoClickService extends AccessibilityService {
         isRecordMode = true;
         recordingPoints.clear();
 
-        Button btnRecordMode = floatingView.findViewById(R.id.btn_record_mode);
-        Button btnRecordPoint = floatingView.findViewById(R.id.btn_record_point);
-        Button btnUndoPoint = floatingView.findViewById(R.id.btn_undo_point);
-        Button btnFinishRecord = floatingView.findViewById(R.id.btn_finish_record);
-        Button btnStart = floatingView.findViewById(R.id.btn_start);
-        Button btnStartGroup = floatingView.findViewById(R.id.btn_start_group);
-        Button btnSettings = floatingView.findViewById(R.id.btn_settings);
-        TextView tvRecordCount = floatingView.findViewById(R.id.tv_record_count);
-
-        if (btnRecordMode != null) btnRecordMode.setVisibility(View.GONE);
-        if (btnRecordPoint != null) btnRecordPoint.setVisibility(View.VISIBLE);
-        if (btnUndoPoint != null) btnUndoPoint.setVisibility(View.VISIBLE);
-        if (btnFinishRecord != null) btnFinishRecord.setVisibility(View.VISIBLE);
-        if (btnStart != null) btnStart.setVisibility(View.GONE);
-        if (btnStartGroup != null) btnStartGroup.setVisibility(View.GONE);
-        if (btnSettings != null) btnSettings.setVisibility(View.GONE);
-        if (tvRecordCount != null) {
-            tvRecordCount.setText("已记录: 0 个点");
-            tvRecordCount.setVisibility(View.VISIBLE);
-        }
+        applyRecordModeButtonVisibility(true);
 
         // 录制模式下确保瞄准器可拖动
         unlockIndicator();
@@ -487,6 +469,16 @@ public class AutoClickService extends AccessibilityService {
     private void exitRecordMode() {
         isRecordMode = false;
 
+        applyRecordModeButtonVisibility(false);
+
+        // 退出录制后，根据是否在点击决定锁定还是解锁
+        if (!isContinuousClicking.get() && !isGroupLoopRunning) {
+            unlockIndicator();
+        }
+    }
+
+    // 录制模式进入/退出时统一切换浮窗按钮显隐（合并 enter/exit 的镜像逻辑）
+    private void applyRecordModeButtonVisibility(boolean entering) {
         Button btnRecordMode = floatingView.findViewById(R.id.btn_record_mode);
         Button btnRecordPoint = floatingView.findViewById(R.id.btn_record_point);
         Button btnUndoPoint = floatingView.findViewById(R.id.btn_undo_point);
@@ -496,18 +488,16 @@ public class AutoClickService extends AccessibilityService {
         Button btnSettings = floatingView.findViewById(R.id.btn_settings);
         TextView tvRecordCount = floatingView.findViewById(R.id.tv_record_count);
 
-        if (btnRecordMode != null) btnRecordMode.setVisibility(View.VISIBLE);
-        if (btnRecordPoint != null) btnRecordPoint.setVisibility(View.GONE);
-        if (btnUndoPoint != null) btnUndoPoint.setVisibility(View.GONE);
-        if (btnFinishRecord != null) btnFinishRecord.setVisibility(View.GONE);
-        if (btnStart != null) btnStart.setVisibility(View.VISIBLE);
-        if (btnStartGroup != null) btnStartGroup.setVisibility(View.VISIBLE);
-        if (btnSettings != null) btnSettings.setVisibility(View.VISIBLE);
-        if (tvRecordCount != null) tvRecordCount.setVisibility(View.GONE);
-
-        // 退出录制后，根据是否在点击决定锁定还是解锁
-        if (!isContinuousClicking.get() && !isGroupLoopRunning) {
-            unlockIndicator();
+        if (btnRecordMode != null) btnRecordMode.setVisibility(entering ? View.GONE : View.VISIBLE);
+        if (btnRecordPoint != null) btnRecordPoint.setVisibility(entering ? View.VISIBLE : View.GONE);
+        if (btnUndoPoint != null) btnUndoPoint.setVisibility(entering ? View.VISIBLE : View.GONE);
+        if (btnFinishRecord != null) btnFinishRecord.setVisibility(entering ? View.VISIBLE : View.GONE);
+        if (btnStart != null) btnStart.setVisibility(entering ? View.GONE : View.VISIBLE);
+        if (btnStartGroup != null) btnStartGroup.setVisibility(entering ? View.GONE : View.VISIBLE);
+        if (btnSettings != null) btnSettings.setVisibility(entering ? View.GONE : View.VISIBLE);
+        if (tvRecordCount != null) {
+            tvRecordCount.setVisibility(entering ? View.VISIBLE : View.GONE);
+            if (entering) tvRecordCount.setText("已记录: 0 个点");
         }
     }
 
@@ -746,12 +736,7 @@ public class AutoClickService extends AccessibilityService {
     private void performOneClick() {
         if (!isRunning) return;
 
-        int finalX = clickPoint.x + nextRandomOffset() + manualOffsetX;
-        int finalY = clickPoint.y + nextRandomOffset() + manualOffsetY;
-
-        int actualDuration = computeTouchDuration();
-
-        performClick(finalX, finalY, actualDuration, () -> {
+        performClickAt(clickPoint.x, clickPoint.y, () -> {
             continuousClickCount.incrementAndGet();
             statsClickCount++;
             updateProgress(continuousClickCount.get(), executeCount);
@@ -845,7 +830,7 @@ public class AutoClickService extends AccessibilityService {
 
         updateClickingStatus(true);
         updateLoopButton(true);
-        updateGroupProgress(0, group.getPointCount());
+        updateProgress(0, group.getPointCount());
         updateSequenceInfo("循环中");
         executeGroupPoint();
     }
@@ -913,31 +898,13 @@ public class AutoClickService extends AccessibilityService {
 
         ClickPoint point = points.get(currentGroupPointIndex);
 
-        int finalX = point.getX() + nextRandomOffset() + manualOffsetX;
-        int finalY = point.getY() + nextRandomOffset() + manualOffsetY;
-
-        int duration = computeTouchDuration();
-
-        performClick(finalX, finalY, duration, () -> {
+        performClickAt(point.getX(), point.getY(), () -> {
             currentGroupPointIndex++;
-            updateGroupProgress(currentGroupPointIndex, currentLoopGroup.getPointCount());
+            updateProgress(currentGroupPointIndex, currentLoopGroup.getPointCount());
 
             int delay = point.getDelayMs();
             mainHandler.postDelayed(this::executeGroupPoint, delay);
         });
-    }
-
-    private void updateGroupProgress(int current, int total) {
-        if (floatingView != null) {
-            TextView tvProgress = floatingView.findViewById(R.id.tv_progress);
-            if (tvProgress != null) {
-                if (currentLoopGroup != null) {
-                    tvProgress.setText(currentLoopGroup.getName() + ": " + current + "/" + total);
-                } else {
-                    tvProgress.setText(current + "/" + total);
-                }
-            }
-        }
     }
 
     private void stopGroupLoop() {
@@ -980,17 +947,26 @@ public class AutoClickService extends AccessibilityService {
         }, null);
     }
 
-    private void updateProgress(int current, int total) {
-        if (floatingView != null) {
-            TextView tvProgress = floatingView.findViewById(R.id.tv_progress);
-            if (tvProgress != null) {
-                if (total > 0) {
-                    tvProgress.setText(current + "/" + total);
-                } else {
-                    tvProgress.setText(String.valueOf(current));
-                }
-            }
+    // 计算带随机/手动偏移后的坐标并点击（消除 performOneClick 与 executeGroupPoint 的重复）
+    private void performClickAt(int baseX, int baseY, Runnable onComplete) {
+        int finalX = baseX + nextRandomOffset() + manualOffsetX;
+        int finalY = baseY + nextRandomOffset() + manualOffsetY;
+        performClick(finalX, finalY, computeTouchDuration(), onComplete);
+    }
+
+    private void setProgressText(String text) {
+        if (floatingView == null) return;
+        TextView tvProgress = floatingView.findViewById(R.id.tv_progress);
+        if (tvProgress != null) {
+            tvProgress.setText(text);
         }
+    }
+
+    // 统一更新进度文本（合并原 updateGroupProgress：组循环时自动加组名前缀）
+    private void updateProgress(int current, int total) {
+        String prefix = (currentLoopGroup != null) ? currentLoopGroup.getName() + ": " : "";
+        String text = total > 0 ? (current + "/" + total) : String.valueOf(current);
+        setProgressText(prefix + text);
     }
 
     private void updateClickingStatus(boolean isRunning) {
@@ -1027,16 +1003,8 @@ public class AutoClickService extends AccessibilityService {
             if (tvSequenceInfo != null) {
                 tvSequenceInfo.setText("目标:" + targetCps + "/秒");
             }
-
-            TextView tvProgress = floatingView.findViewById(R.id.tv_progress);
-            if (tvProgress != null) {
-                if (executeCount > 0) {
-                    tvProgress.setText("0/" + executeCount);
-                } else {
-                    tvProgress.setText("0");
-                }
-            }
         }
+        setProgressText(executeCount > 0 ? "0/" + executeCount : "0");
     }
 
     private void showTemporaryMessage(String msg) {
@@ -1189,21 +1157,7 @@ public class AutoClickService extends AccessibilityService {
         LayoutInflater inflater = LayoutInflater.from(this);
         floatingView = inflater.inflate(R.layout.floating_auto_click, null);
 
-        int layoutType = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ?
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY :
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
-
-        floatingParams = new WindowManager.LayoutParams(
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                layoutType,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-                PixelFormat.TRANSLUCENT
-        );
-
-        floatingParams.gravity = Gravity.TOP | Gravity.START;
-        floatingParams.x = prefs.getInt("floating_x", 100);
-        floatingParams.y = prefs.getInt("floating_y", 300);
+        floatingParams = buildFloatingParams();
 
         setupFloatingButtons();
         setupDragListener(floatingView);

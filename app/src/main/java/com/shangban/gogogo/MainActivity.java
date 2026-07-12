@@ -469,23 +469,11 @@ public class MainActivity extends BaseActivity {
                 File file = new File(getExternalFilesDir("Logs"), GoApplication.LOG_FILE_NAME);
                 GoUtils.shareFile(this, file, item.getTitle().toString());
             } else if (id == R.id.nav_contact) {
-                if (latLng0==0.00)
-                {
-                    latLng0 = 104.12523511357;
-                    DrawerLayout drawer = findViewById(R.id.drawer_layout);
-                    Snackbar.make(drawer, "已锁定定位", Snackbar.LENGTH_SHORT).show();
+                latLng0 = (latLng0 == 0.00) ? 104.12523511357 : 0.00;
+                DrawerLayout drawer = findViewById(R.id.drawer_layout);
+                Snackbar.make(drawer, latLng0 == 0.00 ? "已解锁定位" : "已锁定定位", Snackbar.LENGTH_SHORT).show();
 
-                }
-                else
-                {
-                    latLng0=0.00;
-                    DrawerLayout drawer = findViewById(R.id.drawer_layout);
-                    Snackbar.make(drawer, "已解锁定位", Snackbar.LENGTH_SHORT).show();
-                }
 
-                //Uri uri = Uri.parse("https://gitee.com/itexp/gogogo/issues");
-                //Intent intent = new Intent(Intent.ACTION_VIEW, uri);
-                //startActivity(intent);
 
             }else if (id == R.id.nav_photo) {
                 openGalleryForMultipleSelection();
@@ -514,13 +502,6 @@ public class MainActivity extends BaseActivity {
             ActivityCompat.requestPermissions(this,
                     new String[]{Manifest.permission.READ_EXTERNAL_STORAGE},
                     100);
-            return;
-        }
-
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE)
-                != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this,
-                    new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, 100);
             return;
         }
 
@@ -1223,6 +1204,17 @@ public class MainActivity extends BaseActivity {
         }
     }
 
+    // 将指定经纬度移动到地图中心并标记（消除多处 POI 点击流程的重复）
+    private double[] focusOnLocation(double lng, double lat, String name) {
+        mMarkName = name;
+        mMarkLatLngMap = new LatLng(lat, lng);
+        mBaiduMap.setMapStatus(MapStatusUpdateFactory.newLatLng(mMarkLatLngMap));
+        etSearch.setText(name);
+        etSearch.setSelection(etSearch.getText().length());
+        markMap();
+        return MapUtils.bd2wgs(lng, lat);
+    }
+
     private void resetMap() {
         mBaiduMap.clear();
         mMarkLatLngMap = null;
@@ -1408,22 +1400,13 @@ public class MainActivity extends BaseActivity {
         mSearchList.setOnItemClickListener((parent, view, position, id) -> {
             String lng = ((TextView) view.findViewById(R.id.poi_longitude)).getText().toString();
             String lat = ((TextView) view.findViewById(R.id.poi_latitude)).getText().toString();
-            mMarkName = ((TextView) view.findViewById(R.id.poi_name)).getText().toString();
-            mMarkLatLngMap = new LatLng(Double.parseDouble(lat), Double.parseDouble(lng));
-            MapStatusUpdate mapstatusupdate = MapStatusUpdateFactory.newLatLng(mMarkLatLngMap);
-            mBaiduMap.setMapStatus(mapstatusupdate);
-            etSearch.setText(mMarkName);
-            etSearch.setSelection(etSearch.getText().length());
-            markMap();
+            String name = ((TextView) view.findViewById(R.id.poi_name)).getText().toString();
+            double[] latLng = focusOnLocation(lng, lat, name);
 
-
-            double[] latLng = MapUtils.bd2wgs(mMarkLatLngMap.longitude, mMarkLatLngMap.latitude);
-
-            // mSearchList.setVisibility(View.GONE);
             //搜索历史 插表参数
             String description = ((TextView) view.findViewById(R.id.poi_address)).getText().toString();
             DataBaseHistorySearch.saveHistorySearch(mSearchHistoryDB,
-                    buildSearchResultValues(mMarkName, description, lng, lat, latLng));
+                    buildSearchResultValues(name, description, lng, lat, latLng));
             mSearchLayout.setVisibility(View.INVISIBLE);
             searchItem.collapseActionView();
         });
@@ -1438,16 +1421,7 @@ public class MainActivity extends BaseActivity {
             if (searchIsLoc.equals("1")) {
                 String lng = ((TextView) view.findViewById(R.id.search_longitude)).getText().toString();
                 String lat = ((TextView) view.findViewById(R.id.search_latitude)).getText().toString();
-                // mMarkName = ((TextView) view.findViewById(R.id.poi_name)).getText().toString();
-                mMarkLatLngMap = new LatLng(Double.parseDouble(lat), Double.parseDouble(lng));
-                MapStatusUpdate mapstatusupdate = MapStatusUpdateFactory.newLatLng(mMarkLatLngMap);
-                mBaiduMap.setMapStatus(mapstatusupdate);
-                etSearch.setText(searchKey);
-                etSearch.setSelection(etSearch.getText().length());
-                markMap();
-
-    
-                double[] latLng = MapUtils.bd2wgs(mMarkLatLngMap.longitude, mMarkLatLngMap.latitude);
+                double[] latLng = focusOnLocation(lng, lat, searchKey);
 
                 //设置列表不可见
                 mHistoryLayout.setVisibility(View.INVISIBLE);
@@ -1508,15 +1482,16 @@ public class MainActivity extends BaseActivity {
         int retCnt = suggestionResult.getAllSuggestions().size();
 
         for (int i = 0; i < retCnt; i++) {
-            if (suggestionResult.getAllSuggestions().get(i).pt == null) {
+            SuggestionResult.SuggestionInfo info = suggestionResult.getAllSuggestions().get(i);
+            if (info.pt == null) {
                 continue;
             }
 
             Map<String, Object> poiItem = new HashMap<>();
-            poiItem.put(POI_NAME, suggestionResult.getAllSuggestions().get(i).key);
-            poiItem.put(POI_ADDRESS, suggestionResult.getAllSuggestions().get(i).city + " " + suggestionResult.getAllSuggestions().get(i).district);
-            poiItem.put(POI_LONGITUDE, "" + suggestionResult.getAllSuggestions().get(i).pt.longitude);
-            poiItem.put(POI_LATITUDE, "" + suggestionResult.getAllSuggestions().get(i).pt.latitude);
+            poiItem.put(POI_NAME, info.key);
+            poiItem.put(POI_ADDRESS, info.city + " " + info.district);
+            poiItem.put(POI_LONGITUDE, "" + info.pt.longitude);
+            poiItem.put(POI_LATITUDE, "" + info.pt.latitude);
             data.add(poiItem);
         }
         return data;
