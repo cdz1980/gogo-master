@@ -98,7 +98,7 @@ public class LocationController {
                 double[] latLng = MapUtils.bd2wgs(
                         MainActivity.mMarkLatLngMap.longitude,
                         MainActivity.mMarkLatLngMap.latitude);
-                double alt = Double.parseDouble(prefs.getString("setting_altitude", DEFAULT_ALTITUDE));
+                double alt = getAltitude();
                 if (MainActivity.sLocationLocked) {
                     latLng[0] = MainActivity.LOCKED_LONGITUDE;
                     latLng[1] = MainActivity.LOCKED_LATITUDE;
@@ -151,20 +151,25 @@ public class LocationController {
             latLng[0] = MainActivity.LOCKED_LONGITUDE;
             latLng[1] = MainActivity.LOCKED_LATITUDE;
         }
-        intent.putExtra("LNG_VALUE", latLng[0]);
-        intent.putExtra("LAT_VALUE", latLng[1]);
-        double alt = Double.parseDouble(prefs.getString("setting_altitude", DEFAULT_ALTITUDE));
-        intent.putExtra("ALT_VALUE", alt);
+        intent.putExtra(MainActivity.LNG_MSG_ID, latLng[0]);
+        intent.putExtra(MainActivity.LAT_MSG_ID, latLng[1]);
+        double alt = getAltitude();
+        intent.putExtra(MainActivity.ALT_MSG_ID, alt);
 
         activity.startForegroundService(intent);
         isMockServStart = true;
 
-        activity.sendBroadcast(new Intent("com.shangban.gogogo.gogogo.START_MOCK_LOCATION"));
+        activity.sendBroadcast(new Intent(MainActivity.ACTION_START_MOCK_LOCATION));
     }
 
     private void stopGoLocation() {
         unbindAndStopService();
 
-        activity.sendBroadcast(new Intent("com.shangban.gogogo.gogogo.STOP_MOCK_LOCATION"));
+        activity.sendBroadcast(new Intent(MainActivity.ACTION_STOP_MOCK_LOCATION));
+    }
+
+    // 从偏好读取模拟高度，集中处理默认值与类型转换（消除两处重复）
+    private double getAltitude() {
+        return Double.parseDouble(prefs.getString("setting_altitude", DEFAULT_ALTITUDE));
     }
 }

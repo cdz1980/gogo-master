@@ -20,6 +20,7 @@ import androidx.core.content.ContextCompat;
 import com.shangban.gogogo.R;
 
 public class RockerView extends View {
+    private static final int INNER_RADIUS_DIVISOR = 5;   // 内圆半径 = 外圆半径 / 5
     private Paint outerCirclePaint;
     private Paint innerCirclePaint;
     private Paint innerIconPaint;
@@ -92,7 +93,7 @@ public class RockerView extends View {
             viewCenterX = (float)size / 2;
             viewCenterY = (float)size / 2;
             outerCircleRadius = size / 2;
-            innerCircleRadius = size / 5;
+            innerCircleRadius = size / INNER_RADIUS_DIVISOR;
             updateDstRect();
         }
     }

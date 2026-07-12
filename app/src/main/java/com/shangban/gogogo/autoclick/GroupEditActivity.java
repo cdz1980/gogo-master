@@ -81,8 +81,8 @@ public class GroupEditActivity extends AppCompatActivity {
         contentLayout.addView(label2);
 
         etLoopInterval = new EditText(this);
-        etLoopInterval.setHint("默认330秒，0=不循环");
-        etLoopInterval.setText("330");
+        etLoopInterval.setHint("默认" + ClickGroup.DEFAULT_LOOP_INTERVAL + "秒，0=不循环");
+        etLoopInterval.setText(String.valueOf(ClickGroup.DEFAULT_LOOP_INTERVAL));
         contentLayout.addView(etLoopInterval);
 
         // 默认点间延迟
@@ -92,8 +92,8 @@ public class GroupEditActivity extends AppCompatActivity {
         contentLayout.addView(label3);
 
         etDefaultDelay = new EditText(this);
-        etDefaultDelay.setHint("默认1000毫秒");
-        etDefaultDelay.setText("1000");
+        etDefaultDelay.setHint("默认" + ClickGroup.DEFAULT_POINT_DELAY + "毫秒");
+        etDefaultDelay.setText(String.valueOf(ClickGroup.DEFAULT_POINT_DELAY));
         contentLayout.addView(etDefaultDelay);
 
         // 坐标点列标题
@@ -323,8 +323,8 @@ public class GroupEditActivity extends AppCompatActivity {
             loopInterval = Integer.parseInt(etLoopInterval.getText().toString());
             defaultDelay = Integer.parseInt(etDefaultDelay.getText().toString());
         } catch (NumberFormatException e) {
-            loopInterval = 330;
-            defaultDelay = 1000;
+            loopInterval = ClickGroup.DEFAULT_LOOP_INTERVAL;
+            defaultDelay = ClickGroup.DEFAULT_POINT_DELAY;
         }
 
         ClickGroup group;

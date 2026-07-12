@@ -5,23 +5,26 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ClickGroup implements Serializable {
+    public static final int DEFAULT_LOOP_INTERVAL = 330;   // 循环间隔(秒)
+    public static final int DEFAULT_POINT_DELAY = 1000;    // 默认点间延迟(ms)
+
     private String name;                    // 组名称
     private List<ClickPoint> points;    // 坐标点列表
-    private int loopInterval;               // 循环间隔(秒)，默认330秒
-    private int defaultPointDelay;          // 默认点间延迟(ms)，默认1000ms
-    
+    private int loopInterval;               // 循环间隔(秒)
+    private int defaultPointDelay;          // 默认点间延迟(ms)
+
     public ClickGroup() {
         this.name = "新组";
         this.points = new ArrayList<>();
-        this.loopInterval = 330;
-        this.defaultPointDelay = 1000;
+        this.loopInterval = DEFAULT_LOOP_INTERVAL;
+        this.defaultPointDelay = DEFAULT_POINT_DELAY;
     }
-    
+
     public ClickGroup(String name) {
         this.name = name;
         this.points = new ArrayList<>();
-        this.loopInterval = 330;
-        this.defaultPointDelay = 1000;
+        this.loopInterval = DEFAULT_LOOP_INTERVAL;
+        this.defaultPointDelay = DEFAULT_POINT_DELAY;
     }
     
     public String getName() { return name; }

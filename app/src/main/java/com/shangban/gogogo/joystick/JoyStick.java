@@ -227,9 +227,7 @@ public class JoyStick extends View {
 
             @Override
             public void onFinish() {
-                // 注意：这里的 x y 与 圆中角度的对应问题（以 X 轴正向为 0 度）且转换为 km
-                disLng = mSpeed * (double)(DivGo / 1000) * mR * Math.cos(mAngle * 2 * Math.PI / 360) / 1000;// 注意安卓中的三角函数使用的是弧度
-                disLat = mSpeed * (double)(DivGo / 1000) * mR * Math.sin(mAngle * 2 * Math.PI / 360) / 1000;// 注意安卓中的三角函数使用的是弧度
+                computeDisplacement();
                 mListener.onMoveInfo(mSpeed, disLng, disLat, 90.0F-mAngle);
                 mTimer.start();
             }
@@ -333,12 +331,16 @@ public class JoyStick extends View {
             } else {
                 mTimer.cancel();
                 isMove = false;
-                // 注意：这里的 x y 与 圆中角度的对应问题（以 X 轴正向为 0 度）且转换为 km
-                disLng = mSpeed * (double)(DivGo / 1000) * mR * Math.cos(mAngle * 2 * Math.PI / 360) / 1000;// 注意安卓中的三角函数使用的是弧度
-                disLat = mSpeed * (double)(DivGo / 1000) * mR * Math.sin(mAngle * 2 * Math.PI / 360) / 1000;// 注意安卓中的三角函数使用的是弧度
+                computeDisplacement();
                 mListener.onMoveInfo(mSpeed, disLng, disLat, 90.0F-mAngle);
             }
         }
+    }
+
+    // 计算当前速度与角度下的经纬度位移（km），供定时器与手动方向共用
+    private void computeDisplacement() {
+        disLng = mSpeed * (double)(DivGo / 1000) * mR * Math.cos(mAngle * 2 * Math.PI / 360) / 1000;
+        disLat = mSpeed * (double)(DivGo / 1000) * mR * Math.sin(mAngle * 2 * Math.PI / 360) / 1000;
     }
 
     private class JoyStickOnTouchListener implements OnTouchListener {

@@ -58,6 +58,16 @@ public class ServiceGo extends Service {
     private static final double TELEPORT_SPEED_THRESHOLD = 300.0; // 速度超300m/s视为传送
     private static final int HANDLER_MSG_ID = 0;
     private static final String SERVICE_GO_HANDLER_NAME = "ServiceGoLocation";
+    // 模拟卫星参数范围
+    private static final int SAT_ELEV_MIN = 5;
+    private static final int SAT_ELEV_RANGE = 80;
+    private static final int SAT_AZIMUTH_MAX = 360;
+    private static final float SAT_SNR_MIN = 22;
+    private static final float SAT_SNR_RANGE = 26;
+    private static final double GEOID_BASE = 35.0;
+    private static final double GEOID_RANGE = 10.0;
+    private static final float HDOP_BASE = 0.5f;
+    private static final float HDOP_RANGE = 1.5f;
     private LocationManager mLocManager;
     private HandlerThread mLocHandlerThread;
     private Handler mLocHandler;
@@ -264,9 +274,9 @@ public class ServiceGo extends Service {
             if (!used[idx]) {
                 used[idx] = true;
                 mSelectedPrns[cnt] = PRN_POOL[idx];
-                mSatElevations[cnt] = 5 + mRandom.nextInt(80);   // 仰角 5~85度
-                mSatAzimuths[cnt] = mRandom.nextInt(360);          // 方位角 0~359度
-                mSatSnrs[cnt] = 22 + mRandom.nextFloat() * 26;    // 信噪比 22~48 dBHz
+                mSatElevations[cnt] = SAT_ELEV_MIN + mRandom.nextInt(SAT_ELEV_RANGE);   // 仰角 5~85度
+                mSatAzimuths[cnt] = mRandom.nextInt(SAT_AZIMUTH_MAX);          // 方位角 0~359度
+                mSatSnrs[cnt] = SAT_SNR_MIN + mRandom.nextFloat() * SAT_SNR_RANGE;    // 信噪比 22~48 dBHz
                 cnt++;
             }
         }
@@ -305,9 +315,9 @@ public class ServiceGo extends Service {
         String latDir = mCurLat >= 0 ? "N" : "S";
         String lonDir = mCurLng >= 0 ? "E" : "W";
         String time = mNmeaTimeFormat.format(new Date());
-        String hdop = String.format(Locale.US, "%.1f", 0.5f + mRandom.nextFloat() * 1.5f);
+        String hdop = String.format(Locale.US, "%.1f", HDOP_BASE + mRandom.nextFloat() * HDOP_RANGE);
         String alt = String.format(Locale.US, "%.1f", mCurAlt + (mRandom.nextDouble() - 0.5) * 3);
-        String geoid = String.format(Locale.US, "%.1f", 35.0 + mRandom.nextDouble() * 10);
+        String geoid = String.format(Locale.US, "%.1f", GEOID_BASE + mRandom.nextDouble() * GEOID_RANGE);
         String raw = String.format(Locale.US, "GPGGA,%s,%s,%s,%s,%s,1,%02d,%s,%s,M,%s,M,,",
                 time, latStr, latDir, lonStr, lonDir, mSatCount, hdop, alt, geoid);
         return "$" + raw + "*" + nmeaChecksum(raw);

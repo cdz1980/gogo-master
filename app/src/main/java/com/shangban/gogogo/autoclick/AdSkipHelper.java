@@ -65,10 +65,7 @@ public class AdSkipHelper {
 
     /** 检查当前是否可以执行跳过广告 */
     public boolean canSkip() {
-        if (!enabled) return false;
-        if (locationActive) return false;
-        if (clickActive.get()) return false;
-        return true;
+        return enabled && !locationActive && !clickActive.get();
     }
 
     // ==================== 入口：由 AutoClickService.onAccessibilityEvent 调用 ====================

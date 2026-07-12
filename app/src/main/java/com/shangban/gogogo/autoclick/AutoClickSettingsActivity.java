@@ -14,6 +14,7 @@ import androidx.preference.PreferenceManager;
 import com.shangban.gogogo.R;
 
 public class AutoClickSettingsActivity extends AppCompatActivity {
+    private static final int OFFSET_BASE = 300;   // SeekBar 进度到实际偏移的换算基准
     // 瞄准器大小
     private SeekBar sbIndicatorSize;
     private TextView tvIndicatorSizeVal;
@@ -121,8 +122,8 @@ public class AutoClickSettingsActivity extends AppCompatActivity {
 
         int offsetX = prefs.getInt("manual_offset_x", 0);
         int offsetY = prefs.getInt("manual_offset_y", 0);
-        sbOffsetX.setProgress(offsetX + 300);
-        sbOffsetY.setProgress(offsetY + 300);
+        sbOffsetX.setProgress(offsetX + OFFSET_BASE);
+        sbOffsetY.setProgress(offsetY + OFFSET_BASE);
         tvOffsetXVal.setText(String.valueOf(offsetX));
         tvOffsetYVal.setText(String.valueOf(offsetY));
         etOffsetX.setText(String.valueOf(offsetX));
@@ -151,27 +152,22 @@ public class AutoClickSettingsActivity extends AppCompatActivity {
         sbRandomOffset.setOnSeekBarChangeListener(makeSeekListener(tvRandomOffsetVal, etRandomOffset, "px", 0, null, null));
         sbSwipeDuration.setOnSeekBarChangeListener(makeSeekListener(tvSwipeDurationVal, etSwipeDuration, "ms", 50, null, null));
 
-        sbOffsetX.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                int value = progress - 300;
-                tvOffsetXVal.setText(String.valueOf(value));
-                etOffsetX.setText(String.valueOf(value));
-            }
-            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
-        });
+        sbOffsetX.setOnSeekBarChangeListener(makeOffsetListener(tvOffsetXVal, etOffsetX));
+        sbOffsetY.setOnSeekBarChangeListener(makeOffsetListener(tvOffsetYVal, etOffsetY));
+    }
 
-        sbOffsetY.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+    // X/Y 偏移 SeekBar 监听（除目标视图外逻辑完全对称）
+    private SeekBar.OnSeekBarChangeListener makeOffsetListener(TextView valView, EditText editView) {
+        return new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                int value = progress - 300;
-                tvOffsetYVal.setText(String.valueOf(value));
-                etOffsetY.setText(String.valueOf(value));
+                int value = progress - OFFSET_BASE;
+                valView.setText(String.valueOf(value));
+                editView.setText(String.valueOf(value));
             }
             @Override public void onStartTrackingTouch(SeekBar seekBar) {}
             @Override public void onStopTrackingTouch(SeekBar seekBar) {}
-        });
+        };
     }
 
     private SeekBar.OnSeekBarChangeListener makeSeekListener(TextView valView, EditText editView,

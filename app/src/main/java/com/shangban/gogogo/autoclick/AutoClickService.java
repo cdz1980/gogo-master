@@ -32,6 +32,7 @@ import android.widget.Toast;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import androidx.preference.PreferenceManager;
 
+import com.shangban.gogogo.MainActivity;
 import com.shangban.gogogo.R;
 import com.shangban.gogogo.utils.GoUtils;
 
@@ -1177,16 +1178,16 @@ public class AutoClickService extends AccessibilityService {
             @Override
             public void onReceive(Context context, Intent intent) {
                 String action = intent.getAction();
-                if ("com.shangban.gogogo.gogogo.START_MOCK_LOCATION".equals(action)) {
+                if (MainActivity.ACTION_START_MOCK_LOCATION.equals(action)) {
                     if (adSkipHelper != null) adSkipHelper.onLocationStarted();
-                } else if ("com.shangban.gogogo.gogogo.STOP_MOCK_LOCATION".equals(action)) {
+                } else if (MainActivity.ACTION_STOP_MOCK_LOCATION.equals(action)) {
                     if (adSkipHelper != null) adSkipHelper.onLocationStopped();
                 }
             }
         };
         IntentFilter filter = new IntentFilter();
-        filter.addAction("com.shangban.gogogo.gogogo.START_MOCK_LOCATION");
-        filter.addAction("com.shangban.gogogo.gogogo.STOP_MOCK_LOCATION");
+        filter.addAction(MainActivity.ACTION_START_MOCK_LOCATION);
+        filter.addAction(MainActivity.ACTION_STOP_MOCK_LOCATION);
         registerReceiver(locationReceiver, filter);
 
         // 注册跳过广告手动开关广播
