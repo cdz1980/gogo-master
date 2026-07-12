@@ -109,14 +109,10 @@ import org.json.JSONObject;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.OutputStream;
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 
@@ -908,11 +904,11 @@ public class MainActivity extends BaseActivity {
                         String firstPoiName = firstPoi.getName();
                         city = String.valueOf(firstPoi.getCity());
                         address=firstPoiName;
-                        String firstAddess = firstPoi.getAddress();
+                        String firstAddress = firstPoi.getAddress();
                         etSearch.setText(firstPoiName);
                         etSearch.setSelection(etSearch.getText().length());
                         XLog.i("第一个 PoiInfo 的名称是: " + firstPoiName);
-                        poiAddress.setText(firstAddess + "\n" + firstPoiName);
+                        poiAddress.setText(firstAddress + "\n" + firstPoiName);
 
 
                         final InfoWindow mInfoWindow = new InfoWindow(poiView, reverseGeoCodeResult.getLocation(), -100);
@@ -1287,22 +1283,20 @@ public class MainActivity extends BaseActivity {
             public void onResponse(@NonNull Call call, @NonNull Response response) throws IOException {
                 ResponseBody responseBody = response.body();
                 if (responseBody != null) {
-                    String resp = responseBody.string();
-                    try {
-                        JSONObject getRetJson = new JSONObject(resp);
+                String resp = responseBody.string();
+                String locationName = mMarkName;
+                try {
+                    JSONObject getRetJson = new JSONObject(resp);
 
-                        //位置获取成功
-                        if (Integer.parseInt(getRetJson.getString("status")) == 0) {
-                            JSONObject posInfoJson = getRetJson.getJSONObject("result");
-                            String formatted_address = posInfoJson.getString("formatted_address");
-                            DataBaseHistoryLocation.saveHistoryLocation(mLocationHistoryDB, buildLocationValues(formatted_address, latLng, lng, lat));
-                        } else {
-                            DataBaseHistoryLocation.saveHistoryLocation(mLocationHistoryDB, buildLocationValues(mMarkName, latLng, lng, lat));
-                        }
-                    } catch (JSONException e) {
-                        XLog.e("JSON: resolve json error");
-                        DataBaseHistoryLocation.saveHistoryLocation(mLocationHistoryDB, buildLocationValues(mMarkName, latLng, lng, lat));
+                    //位置获取成功
+                    if (Integer.parseInt(getRetJson.getString("status")) == 0) {
+                        JSONObject posInfoJson = getRetJson.getJSONObject("result");
+                        locationName = posInfoJson.getString("formatted_address");
                     }
+                } catch (JSONException e) {
+                    XLog.e("JSON: resolve json error");
+                }
+                DataBaseHistoryLocation.saveHistoryLocation(mLocationHistoryDB, buildLocationValues(locationName, latLng, lng, lat));
                 }
             }
         });

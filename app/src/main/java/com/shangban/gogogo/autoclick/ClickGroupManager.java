@@ -115,17 +115,6 @@ public class ClickGroupManager {
         return null;
     }
     
-    // 导出组信息
-    public String exportGroups() {
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < groups.size(); i++) {
-            ClickGroup group = groups.get(i);
-            sb.append(i + 1).append(". ").append(group.getName())
-              .append(" (").append(group.getPointCount()).append("个点)\n");
-        }
-        return sb.toString();
-    }
-
     // 从 SharedPreferences 重新加载组数据（用于多实例同步）
     public void reload() {
         loadGroups();

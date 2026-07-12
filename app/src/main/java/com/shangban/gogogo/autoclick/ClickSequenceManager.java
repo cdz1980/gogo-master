@@ -92,10 +92,6 @@ public class ClickSequenceManager {
         return new ArrayList<>(clickSequence);
     }
 
-    public int getSequenceSize() {
-        return clickSequence.size();
-    }
-
     public boolean isEmpty() {
         return clickSequence.isEmpty();
     }
@@ -122,20 +118,5 @@ public class ClickSequenceManager {
 
     public void setExecuteCount(int count) {
         prefs.edit().putInt(KEY_EXECUTE_COUNT, count).apply();
-    }
-
-    public String exportSequence() {
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < clickSequence.size(); i++) {
-            ClickPoint p = clickSequence.get(i);
-            sb.append(i + 1).append(". (")
-                    .append(p.getX()).append(",").append(p.getY())
-                    .append(") 延迟: ").append(p.getDelayMs()).append("ms");
-            if (p.getTouchDuration() > 0) {
-                sb.append(" 时长: ").append(p.getTouchDuration()).append("ms");
-            }
-            sb.append("\n");
-        }
-        return sb.toString();
     }
 }

@@ -1207,14 +1207,6 @@ public class AutoClickService extends AccessibilityService {
         return instance;
     }
 
-    public boolean isClicking() {
-        return isContinuousClicking.get();
-    }
-
-    public Point getClickPosition() {
-        return clickPoint;
-    }
-
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
         if (adSkipHelper != null) {

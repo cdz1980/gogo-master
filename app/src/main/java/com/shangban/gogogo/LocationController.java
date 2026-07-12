@@ -52,10 +52,6 @@ public class LocationController {
         return isMockServStart;
     }
 
-    public ServiceConnection getConnection() {
-        return mConnection;
-    }
-
     /** 停止并清理（在 Activity onDestroy 中调用） */
     public void destroy() {
         if (isMockServStart) {
