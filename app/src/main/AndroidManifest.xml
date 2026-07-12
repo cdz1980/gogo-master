@@ -62,16 +62,6 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
-        <!-- Xposed 模块标识 -->
-        <meta-data
-            android:name="xposedmodule"
-            android:value="true" />
-        <meta-data
-            android:name="xposeddescription"
-            android:value="GoGoGo 模拟定位 - 全局 Hook 兼容微信/今日水印相机" />
-        <meta-data
-            android:name="xposedminversion"
-            android:value="54" />
         <activity android:name=".autoclick.GroupListActivity" />
         <activity android:name=".autoclick.GroupEditActivity" />
        <service

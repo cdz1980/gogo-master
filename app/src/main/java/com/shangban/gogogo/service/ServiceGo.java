@@ -29,9 +29,6 @@ import java.util.Date;
 import java.util.Locale;
 import java.util.Random;
 
-import java.io.File;
-import java.io.FileWriter;
-import java.io.PrintWriter;
 import java.lang.reflect.Field;
 
 import androidx.annotation.NonNull;
@@ -235,7 +232,6 @@ public class ServiceGo extends Service {
                         setLocationGPS();
                         setLocationPassive();
                         setLocationFused();
-                        writeCoordsForXposed(); // 写入共享坐标，供 Xposed 模块读取
 
                         sendEmptyMessage(HANDLER_MSG_ID);
                     }
@@ -390,21 +386,6 @@ public class ServiceGo extends Service {
             checksum ^= (byte) nmea.charAt(i);
         }
         return String.format(Locale.US, "%02X", checksum & 0xFF);
-    }
-
-    // 将当前坐标写入文件，供 Xposed 模块在微信/水印相机等 App 中读取
-    private void writeCoordsForXposed() {
-        try {
-            // 写入 /data/data/com.shangban.gogogo/files/mock_coords.txt
-            // 格式: lng,lat,alt,speed,bearing
-            File dir = new File(getFilesDir(), ".");
-            File file = new File(dir, "mock_coords.txt");
-            PrintWriter pw = new PrintWriter(new FileWriter(file, false));
-            pw.printf(Locale.US, "%f,%f,%f,%f,%f%n", mCurLng, mCurLat, mCurAlt, mSpeed, mCurBea);
-            pw.close();
-        } catch (Exception e) {
-            // 写文件失败不影响主功能
-        }
     }
 
     // 统一的 removeTestProvider（消除四个 removeTestProviderXxx 的重复）
