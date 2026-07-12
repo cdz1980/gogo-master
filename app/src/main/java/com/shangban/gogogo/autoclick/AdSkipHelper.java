@@ -128,6 +128,11 @@ public class AdSkipHelper {
         }
     }
 
+    private boolean isSkipKeyword(String lower) {
+        return lower.contains("跳过") || lower.contains("关闭")
+                || lower.contains("skip") || lower.contains("close");
+    }
+
     // ==================== 节点点击 ====================
 
     private boolean tryClickNode(AccessibilityNodeInfo node) {
@@ -164,10 +169,7 @@ public class AdSkipHelper {
             if (text != null) lower = text.toString().toLowerCase();
             if (desc != null) lower = desc.toString().toLowerCase();
 
-            if ((text != null && (lower.contains("跳过") || lower.contains("关闭")
-                    || lower.contains("skip") || lower.contains("close")))
-                    || (desc != null && (lower.contains("跳过") || lower.contains("关闭")
-                    || lower.contains("skip") || lower.contains("close")))) {
+            if (((text != null || desc != null) && isSkipKeyword(lower))) {
                 if (tryClickNode(node)) {
                     skipFound = true;
                     return;

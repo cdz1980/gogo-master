@@ -66,11 +66,9 @@ public class ClickGroupManager {
         if (index >= 0 && index < groups.size()) {
             groups.remove(index);
             if (currentGroupIndex == index) {
-                currentGroupIndex = -1;
-                prefs.edit().putInt(KEY_CURRENT_GROUP, -1).apply();
+                setCurrentGroupIndex(-1);
             } else if (currentGroupIndex > index) {
-                currentGroupIndex--;
-                prefs.edit().putInt(KEY_CURRENT_GROUP, currentGroupIndex).apply();
+                setCurrentGroupIndex(currentGroupIndex - 1);
             }
             saveGroups();
         }

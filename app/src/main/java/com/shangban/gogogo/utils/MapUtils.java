@@ -21,7 +21,21 @@ public class MapUtils {
      *
      */
     public static double[] wgs2bd09(double lng, double lat){
-        //第一次转换
+        //第一次转换：WGS84 -> GCJ-02
+        double[] mg = gcjEncrypt(lng, lat);
+        double mglng = mg[0];
+        double mglat = mg[1];
+
+        //第二次转换：GCJ-02 -> BD-09
+        double z = Math.sqrt(mglng * mglng + mglat * mglat) + 0.00002 * Math.sin(mglat * x_pi);
+        double theta = Math.atan2(mglat, mglng) + 0.000003 * Math.cos(mglng * x_pi);
+        double bd_lng = z * Math.cos(theta) + 0.0065;
+        double bd_lat = z * Math.sin(theta) + 0.006;
+        return new double[] { bd_lng, bd_lat };
+    }
+
+    // WGS84 -> GCJ-02 偏移计算（wgs2bd09 与 gcj02towgs84 共用）
+    private static double[] gcjEncrypt(double lng, double lat) {
         double dlat = transformLat(lng - 105.0, lat - 35.0);
         double dlng = transformLon(lng - 105.0, lat - 35.0);
         double radlat = lat / 180.0 * pi;
@@ -32,13 +46,7 @@ public class MapUtils {
         dlng = (dlng * 180.0) / (a / sqrtmagic * Math.cos(radlat) * pi);
         double mglat = lat + dlat;
         double mglng = lng + dlng;
-
-        //第二次转换
-        double z = Math.sqrt(mglng * mglng + mglat * mglat) + 0.00002 * Math.sin(mglat * x_pi);
-        double theta = Math.atan2(mglat, mglng) + 0.000003 * Math.cos(mglng * x_pi);
-        double bd_lng = z * Math.cos(theta) + 0.0065;
-        double bd_lat = z * Math.sin(theta) + 0.006;
-        return new double[] { bd_lng, bd_lat };
+        return new double[] { mglng, mglat };
     }
     
     public static double[] bd09togcj02(double bd_lon, double bd_lat) {
@@ -52,17 +60,8 @@ public class MapUtils {
     }
 
     public static double[] gcj02towgs84(double lng, double lat) {
-        double dlat = transformLat(lng - 105.0, lat - 35.0);
-        double dlng = transformLon(lng - 105.0, lat - 35.0);
-        double radlat = lat / 180.0 * pi;
-        double magic = Math.sin(radlat);
-        magic = 1 - ee * magic * magic;
-        double sqrtmagic = Math.sqrt(magic);
-        dlat = (dlat * 180.0) / ((a * (1 - ee)) / (magic * sqrtmagic) * pi);
-        dlng = (dlng * 180.0) / (a / sqrtmagic * Math.cos(radlat) * pi);
-        double mglat = lat + dlat;
-        double mglng = lng + dlng;
-        return new double[] { lng * 2 - mglng, lat * 2 - mglat };
+        double[] mg = gcjEncrypt(lng, lat);
+        return new double[] { lng * 2 - mg[0], lat * 2 - mg[1] };
     }
     
     private static double transformLat(double lat, double lon) {
