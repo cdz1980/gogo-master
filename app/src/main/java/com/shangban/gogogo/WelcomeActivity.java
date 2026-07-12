@@ -185,66 +185,41 @@ public class WelcomeActivity extends AppCompatActivity {
         checkBox.setText(builder);
         checkBox.setMovementMethod(LinkMovementMethod.getInstance());
 
-        if (mPrivacy && mAgreement) {
-            checkBox.setChecked(true);
-            checkDefaultPermissions();
-        } else {
-            checkBox.setChecked(false);
-        }
+        applyCheckBoxState();
     }
 
     private void doAcceptation() {
-        if (mAgreement && mPrivacy) {
-            checkBox.setChecked(true);
-            checkDefaultPermissions();
-        } else {
-            checkBox.setChecked(false);
-        }
+        applyCheckBoxState();
         SharedPreferences.Editor editor = preferences.edit();
         editor.putBoolean(KEY_ACCEPT_AGREEMENT, mAgreement);
         editor.putBoolean(KEY_ACCEPT_PRIVACY, mPrivacy);
         editor.apply();
     }
 
-    private void showAgreementDialog() {
-        final AlertDialog alertDialog = new AlertDialog.Builder(this).create();
-        alertDialog.show();
-        alertDialog.setCancelable(false);
-        Window window = alertDialog.getWindow();
-        if (window != null) {
-            window.setContentView(R.layout.user_agreement);
-            window.setGravity(Gravity.CENTER);
-            window.setWindowAnimations(R.style.DialogAnimFadeInFadeOut);
-
-            TextView tvContent = window.findViewById(R.id.tv_content);
-            Button tvCancel = window.findViewById(R.id.tv_cancel);
-            Button tvAgree = window.findViewById(R.id.tv_agree);
-            SpannableStringBuilder ssb = new SpannableStringBuilder();
-            ssb.append(getResources().getString(R.string.app_agreement_content));
-            tvContent.setMovementMethod(LinkMovementMethod.getInstance());
-            tvContent.setText(ssb, TextView.BufferType.SPANNABLE);
-
-            tvCancel.setOnClickListener(v -> {
-                mAgreement = false;
-                doAcceptation();
-                alertDialog.cancel();
-            });
-
-            tvAgree.setOnClickListener(v -> {
-                mAgreement = true;
-                doAcceptation();
-                alertDialog.cancel();
-            });
+    private void applyCheckBoxState() {
+        if (mAgreement && mPrivacy) {
+            checkBox.setChecked(true);
+            checkDefaultPermissions();
+        } else {
+            checkBox.setChecked(false);
         }
     }
 
+    private void showAgreementDialog() {
+        showPolicyDialog(R.layout.user_agreement, R.string.app_agreement_content, true);
+    }
+
     private void showPrivacyDialog() {
+        showPolicyDialog(R.layout.user_privacy, R.string.app_privacy_content, false);
+    }
+
+    private void showPolicyDialog(int layoutRes, int contentRes, boolean isAgreement) {
         final AlertDialog alertDialog = new AlertDialog.Builder(this).create();
         alertDialog.show();
         alertDialog.setCancelable(false);
         Window window = alertDialog.getWindow();
         if (window != null) {
-            window.setContentView(R.layout.user_privacy);
+            window.setContentView(layoutRes);
             window.setGravity(Gravity.CENTER);
             window.setWindowAnimations(R.style.DialogAnimFadeInFadeOut);
 
@@ -252,18 +227,18 @@ public class WelcomeActivity extends AppCompatActivity {
             Button tvCancel = window.findViewById(R.id.tv_cancel);
             Button tvAgree = window.findViewById(R.id.tv_agree);
             SpannableStringBuilder ssb = new SpannableStringBuilder();
-            ssb.append(getResources().getString(R.string.app_privacy_content));
+            ssb.append(getResources().getString(contentRes));
             tvContent.setMovementMethod(LinkMovementMethod.getInstance());
             tvContent.setText(ssb, TextView.BufferType.SPANNABLE);
 
             tvCancel.setOnClickListener(v -> {
-                mPrivacy = false;
+                if (isAgreement) mAgreement = false; else mPrivacy = false;
                 doAcceptation();
                 alertDialog.cancel();
             });
 
             tvAgree.setOnClickListener(v -> {
-                mPrivacy = true;
+                if (isAgreement) mAgreement = true; else mPrivacy = true;
                 doAcceptation();
                 alertDialog.cancel();
             });
@@ -273,36 +248,29 @@ public class WelcomeActivity extends AppCompatActivity {
     @NonNull
     private SpannableStringBuilder getSpannableStringBuilder(String str) {
         SpannableStringBuilder builder = new SpannableStringBuilder(str);
-        ClickableSpan clickSpanAgreement = new ClickableSpan() {
-            @Override
-            public void onClick(@NonNull View widget) {
-                showAgreementDialog();
-            }
-
-            @Override
-            public void updateDrawState(TextPaint ds) {
-                ds.setColor(getResources().getColor(R.color.colorPrimary, WelcomeActivity.this.getTheme()));
-                ds.setUnderlineText(false);
-            }
-        };
+        ClickableSpan clickSpanAgreement = makeSpan(this::showAgreementDialog);
         int agreement_start = str.indexOf("《");
         int agreement_end = str.indexOf("》") + 1;
         builder.setSpan(clickSpanAgreement, agreement_start, agreement_end, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-        ClickableSpan clickSpanPrivacy = new ClickableSpan() {
-            @Override
-            public void onClick(@NonNull View widget) {
-                showPrivacyDialog();
-            }
-
-            @Override
-            public void updateDrawState(TextPaint ds) {
-                ds.setColor(getResources().getColor(R.color.colorPrimary, WelcomeActivity.this.getTheme()));
-                ds.setUnderlineText(false);
-            }
-        };
+        ClickableSpan clickSpanPrivacy = makeSpan(this::showPrivacyDialog);
         int privacy_start = str.indexOf("《", agreement_end);
         int privacy_end = str.indexOf("》", agreement_end) + 1;
         builder.setSpan(clickSpanPrivacy, privacy_start, privacy_end, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
         return builder;
+    }
+
+    private ClickableSpan makeSpan(Runnable onClick) {
+        return new ClickableSpan() {
+            @Override
+            public void onClick(@NonNull View widget) {
+                onClick.run();
+            }
+
+            @Override
+            public void updateDrawState(TextPaint ds) {
+                ds.setColor(getResources().getColor(R.color.colorPrimary, WelcomeActivity.this.getTheme()));
+                ds.setUnderlineText(false);
+            }
+        };
     }
 }

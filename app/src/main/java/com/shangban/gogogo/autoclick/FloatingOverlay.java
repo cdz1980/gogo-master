@@ -9,7 +9,6 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.ArrayAdapter;
-import android.widget.Button;
 import android.widget.Spinner;
 import android.widget.TextView;
 
@@ -37,9 +36,7 @@ public class FloatingOverlay {
         service.floatingView = LayoutInflater.from(service)
                 .inflate(R.layout.floating_auto_click, null);
 
-        int layoutType = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-                : WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
+        int layoutType = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
 
         service.floatingParams = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT,
@@ -111,22 +108,22 @@ public class FloatingOverlay {
 
     // ==================== 更新方法 ====================
 
-    public void updateStatusDisplay(String text) {
+    private void setViewText(int viewId, String text) {
         if (service.floatingView == null) return;
-        TextView tv = service.floatingView.findViewById(R.id.tv_sequence_info);
-        if (tv != null) tv.setText(text);
+        View v = service.floatingView.findViewById(viewId);
+        if (v != null) ((TextView) v).setText(text);
+    }
+
+    public void updateStatusDisplay(String text) {
+        setViewText(R.id.tv_sequence_info, text);
     }
 
     public void updateLoopButton(boolean running) {
-        if (service.floatingView == null) return;
-        Button btn = service.floatingView.findViewById(R.id.btn_start_group);
-        if (btn != null) btn.setText(running ? "停止循环" : "开始循环");
+        setViewText(R.id.btn_start_group, running ? "停止循环" : "开始循环");
     }
 
     public void updateClickingStatus(boolean running) {
-        if (service.floatingView == null) return;
-        Button btn = service.floatingView.findViewById(R.id.btn_start);
-        if (btn != null) btn.setText(running ? "停止点击" : "开始点击");
+        setViewText(R.id.btn_start, running ? "停止点击" : "开始点击");
 
         if (service.indicatorParams != null && service.clickIndicator != null) {
             service.indicatorParams.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
