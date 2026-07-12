@@ -8,6 +8,7 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import com.elvishew.xlog.XLog;
 
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -21,6 +22,7 @@ public class AdSkipHelper {
     private final AtomicBoolean clickActive; // 引用 AutoClickService 的连点状态
     private final Runnable stopClick;        // 模拟位置启动时停止连点
     private final Runnable stopGroup;        // 模拟位置启动时停止群组
+    private final AdSkipRules rules;         // 跳过规则引擎
 
     private boolean enabled = true;
     private volatile boolean locationActive = false;
@@ -30,11 +32,13 @@ public class AdSkipHelper {
     public AdSkipHelper(AccessibilityService service,
                         AtomicBoolean clickActive,
                         Runnable stopClick,
-                        Runnable stopGroup) {
+                        Runnable stopGroup,
+                        AdSkipRules rules) {
         this.service = service;
         this.clickActive = clickActive;
         this.stopClick = stopClick;
         this.stopGroup = stopGroup;
+        this.rules = rules;
         handler = new Handler(Looper.getMainLooper());
     }
 
@@ -88,56 +92,38 @@ public class AdSkipHelper {
             return;
         }
 
+        CharSequence pkgSeq = event.getPackageName();
+        String pkg = pkgSeq != null ? pkgSeq.toString() : "";
+        if (!rules.shouldProcessPackage(pkg)) return;
+
         handler.removeCallbacksAndMessages(null);
-        trySkipWithRetry(1);
+        trySkipWithRetry(1, pkg);
     }
 
     // ==================== 跳过检测（多次重试） ====================
 
-    private void trySkipWithRetry(final int attempt) {
-        if (attempt > 6) return;
+    private void trySkipWithRetry(final int attempt, final String pkg) {
+        if (attempt > 8) return;
 
         try {
             AccessibilityNodeInfo root = service.getRootInActiveWindow();
             if (root == null) {
-                handler.postDelayed(() -> trySkipWithRetry(attempt + 1), 1000);
+                scheduleRetry(attempt, pkg);
                 return;
             }
 
-            boolean found = false;
-
-            String[] targets = {"跳过", "关闭", "知道了", "不再关注", "x", "×", "忽略"};
-            for (String text : targets) {
-                List<AccessibilityNodeInfo> nodes = root.findAccessibilityNodeInfosByText(text);
-                for (AccessibilityNodeInfo node : nodes) {
-                    if (tryClickNode(node)) {
-                        found = true;
-                        break;
-                    }
-                    try { node.recycle(); } catch (Exception ignored) {}
-                }
-                if (found) break;
-            }
-
-            if (!found) {
-                findAndClickSkip(root);
-                if (skipFound) found = true;
-            }
+            Set<String> keywords = rules.getKeywords(pkg);
+            Set<String> ids = rules.getIds(pkg);
+            boolean found = findAndClick(root, pkg, keywords, ids, 0);
 
             try { root.recycle(); } catch (Exception ignored) {}
 
             if (found) return;
-
-            handler.postDelayed(() -> trySkipWithRetry(attempt + 1), 1000);
+            scheduleRetry(attempt, pkg);
         } catch (Exception e) {
             XLog.w("AdSkipHelper: skip detect error, retry", e);
-            handler.postDelayed(() -> trySkipWithRetry(attempt + 1), 1000);
+            scheduleRetry(attempt, pkg);
         }
-    }
-
-    private boolean isSkipKeyword(String lower) {
-        return lower.contains("跳过") || lower.contains("关闭")
-                || lower.contains("skip") || lower.contains("close");
     }
 
     // ==================== 节点点击 ====================
@@ -159,41 +145,35 @@ public class AdSkipHelper {
         return false;
     }
 
-    // ==================== 全树遍历兜底 ====================
+    // ==================== 全树遍历匹配跳过 ====================
 
-    private void findAndClickSkip(AccessibilityNodeInfo node) {
-        skipFound = false;
-        try { findAndClickSkip(node, 0); } catch (Exception ignored) {}
+    private void scheduleRetry(int attempt, String pkg) {
+        handler.postDelayed(() -> trySkipWithRetry(attempt + 1, pkg), 300);
     }
 
-    private void findAndClickSkip(AccessibilityNodeInfo node, int depth) {
-        if (node == null || depth > 12 || skipFound) return;
+    private boolean findAndClick(AccessibilityNodeInfo node, String pkg,
+                                 Set<String> keywords, Set<String> ids, int depth) {
+        if (node == null || depth > 15 || skipFound) return false;
 
-        try {
-            CharSequence text = node.getText();
-            CharSequence desc = node.getContentDescription();
-            String lower = "";
-            if (text != null) lower = text.toString().toLowerCase();
-            if (desc != null) lower = desc.toString().toLowerCase();
-
-            if (((text != null || desc != null) && isSkipKeyword(lower))) {
-                if (tryClickNode(node)) {
-                    skipFound = true;
-                    return;
-                }
+        if (AdSkipRules.nodeMatches(node, keywords, ids)) {
+            if (tryClickNode(node)) {
+                skipFound = true;
+                return true;
             }
+        }
 
-            if (skipFound) return;
-
-            int childCount = Math.min(node.getChildCount(), 30);
-            for (int i = 0; i < childCount; i++) {
-                if (skipFound) return;
-                AccessibilityNodeInfo child = node.getChild(i);
-                if (child != null) {
-                    findAndClickSkip(child, depth + 1);
+        int childCount = Math.min(node.getChildCount(), 50);
+        for (int i = 0; i < childCount; i++) {
+            if (skipFound) break;
+            AccessibilityNodeInfo child = node.getChild(i);
+            if (child != null) {
+                if (findAndClick(child, pkg, keywords, ids, depth + 1)) {
                     try { child.recycle(); } catch (Exception ignored) {}
+                    return true;
                 }
+                try { child.recycle(); } catch (Exception ignored) {}
             }
-        } catch (Exception ignored) {}
+        }
+        return false;
     }
 }

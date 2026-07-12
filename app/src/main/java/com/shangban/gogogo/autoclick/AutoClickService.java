@@ -73,6 +73,7 @@ public class AutoClickService extends AccessibilityService {
 
     // 跳过广告辅助
     private AdSkipHelper adSkipHelper;
+    private AdSkipRules adSkipRules;
     // 浮窗 UI 管理
     FloatingOverlay overlay;
 
@@ -1169,9 +1170,10 @@ public class AutoClickService extends AccessibilityService {
         super.onServiceConnected();
         android.util.Log.d(TAG, "Accessibility service connected successfully");
 
-        // 初始化跳过广告辅助
+        // 初始化跳过广告规则与辅助
+        adSkipRules = new AdSkipRules(this);
         adSkipHelper = new AdSkipHelper(this, isContinuousClicking,
-                this::stopContinuousClick, this::stopGroupLoop);
+                this::stopContinuousClick, this::stopGroupLoop, adSkipRules);
 
         // 注册模拟位置广播监听（优先级管理）
         BroadcastReceiver locationReceiver = new BroadcastReceiver() {
