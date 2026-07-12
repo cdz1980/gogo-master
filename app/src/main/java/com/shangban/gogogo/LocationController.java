@@ -58,10 +58,15 @@ public class LocationController {
     /** 停止并清理（在 Activity onDestroy 中调用） */
     public void destroy() {
         if (isMockServStart) {
-            activity.unbindService(mConnection);
-            activity.stopService(new Intent(activity, ServiceGo.class));
-            isMockServStart = false;
+            unbindAndStopService();
         }
+    }
+
+    // 解绑并停止 ServiceGo（消除 destroy 与 stopGoLocation 的重复）
+    private void unbindAndStopService() {
+        activity.unbindService(mConnection);
+        activity.stopService(new Intent(activity, ServiceGo.class));
+        isMockServStart = false;
     }
 
     // ==================== 按钮点击处理 ====================
@@ -102,11 +107,7 @@ public class LocationController {
                 }
                 Snackbar.make(v, "已传送到新位置", Snackbar.LENGTH_LONG)
                         .setAction("Action", null).show();
-                activity.recordCurrentLocation(
-                        MainActivity.mMarkLatLngMap.longitude,
-                        MainActivity.mMarkLatLngMap.latitude);
-                MainActivity.mBaiduMap.clear();
-                MainActivity.mMarkLatLngMap = null;
+                recordAndClearMark();
             }
         } else {
             if (!GoUtils.isAllowMockLocation(activity)) {
@@ -127,6 +128,15 @@ public class LocationController {
                 }
             }
         }
+    }
+
+    // 记录当前标记位置并清除地图标记（消除 onClick 中两处重复）
+    private void recordAndClearMark() {
+        activity.recordCurrentLocation(
+                MainActivity.mMarkLatLngMap.longitude,
+                MainActivity.mMarkLatLngMap.latitude);
+        MainActivity.mBaiduMap.clear();
+        MainActivity.mMarkLatLngMap = null;
     }
 
     private void startGoLocation() {
@@ -152,9 +162,7 @@ public class LocationController {
     }
 
     private void stopGoLocation() {
-        activity.unbindService(mConnection);
-        activity.stopService(new Intent(activity, ServiceGo.class));
-        isMockServStart = false;
+        unbindAndStopService();
 
         activity.sendBroadcast(new Intent("com.shangban.gogogo.gogogo.STOP_MOCK_LOCATION"));
     }
