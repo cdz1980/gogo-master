@@ -71,11 +71,8 @@ public class GroupListActivity extends AppCompatActivity {
         btnEditGroup = new Button(this);
         btnEditGroup.setText("编辑组");
         btnEditGroup.setOnClickListener(v -> {
-            ClickGroup current = groupManager.getCurrentGroup();
-            if (current == null) {
-                Toast.makeText(this, "请先选择一个组", Toast.LENGTH_SHORT).show();
-                return;
-            }
+            ClickGroup current = getCurrentGroupOrNotify();
+            if (current == null) return;
             Intent intent = new Intent(this, GroupEditActivity.class);
             intent.putExtra("group_index", groupManager.getCurrentGroupIndex());
             startActivity(intent);
@@ -85,11 +82,8 @@ public class GroupListActivity extends AppCompatActivity {
         btnStartLoop = new Button(this);
         btnStartLoop.setText("开始循环");
         btnStartLoop.setOnClickListener(v -> {
-            ClickGroup current = groupManager.getCurrentGroup();
-            if (current == null) {
-                Toast.makeText(this, "请先选择一个组", Toast.LENGTH_SHORT).show();
-                return;
-            }
+            ClickGroup current = getCurrentGroupOrNotify();
+            if (current == null) return;
             if (current.getPoints().isEmpty()) {
                 Toast.makeText(this, "当前组没有坐标点，请先添加", Toast.LENGTH_SHORT).show();
                 return;
@@ -116,8 +110,7 @@ public class GroupListActivity extends AppCompatActivity {
                 updateCurrentGroupDisplay();
                 Toast.makeText(this, "已选择: " + groupNames.get(position), Toast.LENGTH_SHORT).show();
 
-                Intent broadcastIntent = new Intent("com.shangban.gogogo.GROUPS_UPDATED");
-                sendBroadcast(broadcastIntent);
+                notifyGroupsUpdated();
             }
         });
 
@@ -144,8 +137,7 @@ public class GroupListActivity extends AppCompatActivity {
         lvGroups.setAdapter(adapter);
         updateCurrentGroupDisplay();
 
-        Intent intent = new Intent("com.shangban.gogogo.GROUPS_UPDATED");
-        sendBroadcast(intent);
+        notifyGroupsUpdated();
     }
 
     private void updateCurrentGroupDisplay() {
@@ -156,6 +148,20 @@ public class GroupListActivity extends AppCompatActivity {
         } else {
             tvCurrentGroup.setText("当前组: 未选择");
         }
+    }
+
+    // 获取当前组，若未选择则提示并返回 null（收敛编辑/开始循环两处重复守卫）
+    private ClickGroup getCurrentGroupOrNotify() {
+        ClickGroup current = groupManager.getCurrentGroup();
+        if (current == null) {
+            Toast.makeText(this, "请先选择一个组", Toast.LENGTH_SHORT).show();
+        }
+        return current;
+    }
+
+    // 广播组列表已更新（收敛 loadGroups 与列表点击两处重复发送）
+    private void notifyGroupsUpdated() {
+        sendBroadcast(new Intent("com.shangban.gogogo.GROUPS_UPDATED"));
     }
 
     private void showDeleteConfirmDialog(int position) {
