@@ -50,14 +50,8 @@ public class SensorController {
         if (mSensorManager == null) return;
 
         mSensorAccelerometer = mSensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
-        if (mSensorAccelerometer != null) {
-            mSensorManager.registerListener(mListener, mSensorAccelerometer, SensorManager.SENSOR_DELAY_UI);
-        }
-
         mSensorMagnetic = mSensorManager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD);
-        if (mSensorMagnetic != null) {
-            mSensorManager.registerListener(mListener, mSensorMagnetic, SensorManager.SENSOR_DELAY_UI);
-        }
+        registerListener();
     }
 
     public void registerListener() {

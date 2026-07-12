@@ -59,14 +59,6 @@ public class ImageWatermarkHelper {
         return originalValue * scale;
     }
 
-    private float calculateScaledX(float originalX, float scale) {
-        return originalX * scale;
-    }
-
-    private float calculateScaledY(float originalY, float scale) {
-        return originalY * scale;
-    }
-
     // ==================== 左上角时间水印 ====================
     private void drawVerticalLine(Canvas canvas, Bitmap mutableBitmap, float scale) {
         Paint linePaint = new Paint();
@@ -76,10 +68,10 @@ public class ImageWatermarkHelper {
         linePaint.setAntiAlias(true);
         linePaint.setMaskFilter(new BlurMaskFilter(1f, BlurMaskFilter.Blur.NORMAL));
 
-        float startX = calculateScaledX(177f, scale);
-        float startY = calculateScaledY(80f, scale);
+        float startX = calculateScaledValue(177f, scale);
+        float startY = calculateScaledValue(80f, scale);
         float endX = startX;
-        float endY = calculateScaledY(540f, scale);
+        float endY = calculateScaledValue(540f, scale);
         canvas.drawLine(startX, startY, endX, endY, linePaint);
     }
 
@@ -107,8 +99,8 @@ public class ImageWatermarkHelper {
         datePaint.setTextAlign(Paint.Align.LEFT);
 
         String currentDate = new SimpleDateFormat("yyyy.MM.dd EEEE", Locale.getDefault()).format(new Date());
-        float startX = calculateScaledX(280f, scale);
-        float topY = calculateScaledY(400f, scale);
+        float startX = calculateScaledValue(280f, scale);
+        float topY = calculateScaledValue(400f, scale);
         canvas.drawText(currentDate, startX, topY, datePaint);
     }
 
@@ -120,8 +112,8 @@ public class ImageWatermarkHelper {
         timePaint.setTextScaleX(1.10f);
 
         String currentTime = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
-        float startX = calculateScaledX(285f, scale);
-        float topY = calculateScaledY(255f, scale);
+        float startX = calculateScaledValue(285f, scale);
+        float topY = calculateScaledValue(255f, scale);
         canvas.drawText(currentTime, startX, topY, timePaint);
     }
 
@@ -135,17 +127,17 @@ public class ImageWatermarkHelper {
         float textWidth = addressPaint.measureText(dynamicAddress);
         float textHeight = -addressPaint.ascent() + addressPaint.descent();
 
-        final float paddingRight = calculateScaledX(162f, scale);
-        final float paddingBottom = calculateScaledY(40f, scale);
-        final float iconTextSpacing = calculateScaledX(10f, scale);
-        final float verticalSpacing = calculateScaledY(15f, scale);
+        final float paddingRight = calculateScaledValue(162f, scale);
+        final float paddingBottom = calculateScaledValue(40f, scale);
+        final float iconTextSpacing = calculateScaledValue(10f, scale);
+        final float verticalSpacing = calculateScaledValue(15f, scale);
 
         float textX = mutableBitmap.getWidth() - paddingRight;
         float textY = mutableBitmap.getHeight() - paddingBottom - textHeight/2;
 
         canvas.drawText(dynamicAddress, textX, textY, addressPaint);
         float iconX = textX - textWidth - iconTextSpacing - dili.getWidth();
-        float iconY = textY + (textHeight - dili.getHeight())/2 - calculateScaledY(100f, scale);
+        float iconY = textY + (textHeight - dili.getHeight())/2 - calculateScaledValue(100f, scale);
         canvas.drawBitmap(dili, iconX, iconY, new Paint());
 
         Paint namePaint = createBasePaint(scale);
@@ -160,8 +152,8 @@ public class ImageWatermarkHelper {
         float nameY = textY - textHeight - verticalSpacing;
 
         Bitmap touxiang = scaleWatermark(R.drawable.touxiang, 0.8f * scale);
-        float avatarX = nameX - nameWidth - iconTextSpacing - touxiang.getWidth() - calculateScaledX(20f, scale);
-        float avatarY = nameY - calculateScaledY(120f, scale);
+        float avatarX = nameX - nameWidth - iconTextSpacing - touxiang.getWidth() - calculateScaledValue(20f, scale);
+        float avatarY = nameY - calculateScaledValue(120f, scale);
 
         canvas.drawText(name, nameX, nameY-20, namePaint);
         canvas.drawBitmap(touxiang, avatarX, avatarY, new Paint());
@@ -177,7 +169,7 @@ public class ImageWatermarkHelper {
         paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_OVER));
 
         Bitmap dingding = scaleWatermark(R.drawable.dingding, 0.3f * scale);
-        canvas.drawBitmap(dingding, calculateScaledX(335f, scale), calculateScaledY(425f, scale), paint);
+        canvas.drawBitmap(dingding, calculateScaledValue(335f, scale), calculateScaledValue(425f, scale), paint);
     }
 
     private Bitmap scaleWatermark(int resId, float scaleFactor) {

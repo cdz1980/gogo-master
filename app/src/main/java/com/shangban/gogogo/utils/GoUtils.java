@@ -30,16 +30,21 @@ import java.util.List;
 import java.util.Locale;
 
 public class GoUtils {
-    // WIFI是否可用
-    public static boolean isWifiConnected(Context context) {
-        // 从 API 29 开始，NetworkInfo 被标记为过时，这里更换新方法
-        ConnectivityManager connectivityManager = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+    // 获取当前激活网络的 NetworkCapabilities（API 29+，消除三个网络判断方法的重复样板）
+    private static NetworkCapabilities getNetworkCapabilities(Context context) {
+        ConnectivityManager connectivityManager =
+                (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
         Network nw = connectivityManager.getActiveNetwork();
         if (nw == null) {
-            return false;
+            return null;
         }
-        NetworkCapabilities actNw = connectivityManager.getNetworkCapabilities(nw);
-        return actNw != null && (actNw.hasTransport(NetworkCapabilities.TRANSPORT_WIFI));
+        return connectivityManager.getNetworkCapabilities(nw);
+    }
+
+    // WIFI是否可用
+    public static boolean isWifiConnected(Context context) {
+        NetworkCapabilities actNw = getNetworkCapabilities(context);
+        return actNw != null && actNw.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
     }
 
     public static boolean isWifiEnabled(Context context) {
@@ -49,23 +54,13 @@ public class GoUtils {
 
     //MOBILE网络是否可用
     public static boolean isMobileConnected(Context context) {
-        // 从 API 29 开始，NetworkInfo 被标记为过时，这里更换新方法
-        ConnectivityManager connectivityManager = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
-        Network nw = connectivityManager.getActiveNetwork();
-        if (nw == null) {
-            return false;
-        }
-        NetworkCapabilities actNw = connectivityManager.getNetworkCapabilities(nw);
-        return actNw != null && (actNw.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR));
+        NetworkCapabilities actNw = getNetworkCapabilities(context);
+        return actNw != null && actNw.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR);
     }
 
     // 断是否有网络连接，但是如果该连接的网络无法上网，也会返回true
     public static boolean isNetworkConnected(Context context) {
-        // 从 API 29 开始，NetworkInfo 被标记为过时，这里更换新方法
-        ConnectivityManager connectivityManager = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
-        Network nw = connectivityManager.getActiveNetwork();
-        if (nw == null) return false;
-        NetworkCapabilities actNw = connectivityManager.getNetworkCapabilities(nw);
+        NetworkCapabilities actNw = getNetworkCapabilities(context);
         return actNw != null && (actNw.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || actNw.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) || actNw.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) || actNw.hasTransport(NetworkCapabilities.TRANSPORT_BLUETOOTH));
     }
 
