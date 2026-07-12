@@ -629,10 +629,18 @@ public class JoyStick extends View {
 
             // wgs84坐标
             double[] wgs84 = HistoryHelper.parseLatLng((String) ((TextView) view.findViewById(R.id.WGSLatLngText)).getText());
+            if (wgs84 == null) {
+                GoUtils.DisplayToast(mContext, "坐标格式错误");
+                return;
+            }
             mListener.onPositionInfo(wgs84[0], wgs84[1], mAltitude);
 
             // 注意这里在选择位置之后需要刷新地图
             double[] bd = HistoryHelper.parseLatLng((String) ((TextView) view.findViewById(R.id.BDLatLngText)).getText());
+            if (bd == null) {
+                GoUtils.DisplayToast(mContext, "坐标格式错误");
+                return;
+            }
             mCurMapLngLat = new LatLng(bd[1], bd[0]);
 
             GoUtils.DisplayToast(mContext, getResources().getString(R.string.app_location_ok));

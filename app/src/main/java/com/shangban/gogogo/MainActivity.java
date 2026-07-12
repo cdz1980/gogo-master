@@ -569,6 +569,7 @@ public class MainActivity extends BaseActivity {
 
                 // ===== 6. 显示成功提示 =====
                 runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
                     String successMsg = "图片已保存至相册:\n" + finalPath;
                     GoUtils.DisplayToast(MainActivity.this, successMsg);
                     Log.d("SavePath", successMsg);
@@ -576,7 +577,10 @@ public class MainActivity extends BaseActivity {
 
             } catch (IOException e) {
                 Log.e("ImageHandler", "保存失败", e);
-                runOnUiThread(() -> GoUtils.DisplayToast(MainActivity.this, "保存失败: " + e.getMessage()));
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    GoUtils.DisplayToast(MainActivity.this, "保存失败: " + e.getMessage());
+                });
             }
         }).start();
     }

@@ -247,6 +247,10 @@ public class HistoryActivity extends BaseActivity {
             String name;
             name = (String) ((TextView) view.findViewById(R.id.LocationText)).getText();
             double[] bd09 = HistoryHelper.parseLatLng((String) ((TextView) view.findViewById(R.id.BDLatLngText)).getText());
+            if (bd09 == null) {
+                GoUtils.DisplayToast(HistoryActivity.this, "坐标格式错误");
+                return;
+            }
             bd09Longitude = String.valueOf(bd09[0]);
             bd09Latitude = String.valueOf(bd09[1]);
 

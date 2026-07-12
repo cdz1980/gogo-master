@@ -1233,6 +1233,7 @@ public class AutoClickService extends AccessibilityService {
             unregisterReceiver(groupReceiver);
         }
         instance = null;
+        if (adSkipHelper != null) adSkipHelper.release();
         if (overlay != null) overlay.removeAll();
     }
 }

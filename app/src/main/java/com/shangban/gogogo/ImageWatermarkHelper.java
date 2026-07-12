@@ -43,6 +43,7 @@ public class ImageWatermarkHelper {
         }
 
         Bitmap mutableBitmap = originalBitmap.copy(Bitmap.Config.ARGB_8888, true);
+        originalBitmap.recycle();
         Canvas canvas = new Canvas(mutableBitmap);
 
         final float targetWidth = WATERMARK_TARGET_WIDTH;
@@ -177,8 +178,10 @@ public class ImageWatermarkHelper {
 
     private Bitmap scaleWatermark(int resId, float scaleFactor) {
         Bitmap original = BitmapFactory.decodeResource(context.getResources(), resId);
-        return Bitmap.createScaledBitmap(original,
+        Bitmap scaled = Bitmap.createScaledBitmap(original,
                 (int)(original.getWidth() * scaleFactor),
                 (int)(original.getHeight() * scaleFactor), true);
+        original.recycle();
+        return scaled;
     }
 }

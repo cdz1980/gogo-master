@@ -5,6 +5,8 @@ import android.os.Looper;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 
+import com.elvishew.xlog.XLog;
+
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -23,7 +25,7 @@ public class AdSkipHelper {
     private boolean enabled = true;
     private volatile boolean locationActive = false;
     private volatile boolean skipFound = false;
-    private Handler handler;
+    private final Handler handler;
 
     public AdSkipHelper(AccessibilityService service,
                         AtomicBoolean clickActive,
@@ -33,7 +35,7 @@ public class AdSkipHelper {
         this.clickActive = clickActive;
         this.stopClick = stopClick;
         this.stopGroup = stopGroup;
-        this.handler = new Handler(Looper.getMainLooper());
+        handler = new Handler(Looper.getMainLooper());
     }
 
     // ==================== 外部控制 ====================
@@ -59,6 +61,13 @@ public class AdSkipHelper {
 
     public void onLocationStopped() {
         locationActive = false;
+    }
+
+    /** Service 销毁时清理 handler 回调，避免残留 post 到已销毁的 Service */
+    public void release() {
+        if (handler != null) {
+            handler.removeCallbacksAndMessages(null);
+        }
     }
 
     // ==================== 优先级检查 ====================
@@ -120,7 +129,8 @@ public class AdSkipHelper {
             if (found) return;
 
             handler.postDelayed(() -> trySkipWithRetry(attempt + 1), 1000);
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            XLog.w("AdSkipHelper: skip detect error, retry", e);
             handler.postDelayed(() -> trySkipWithRetry(attempt + 1), 1000);
         }
     }

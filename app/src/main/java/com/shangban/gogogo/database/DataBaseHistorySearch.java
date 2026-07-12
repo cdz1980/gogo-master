@@ -49,8 +49,13 @@ public class DataBaseHistorySearch extends SQLiteOpenHelper {
 
     public static void saveHistorySearch(SQLiteDatabase sqLiteDatabase, ContentValues contentValues) {
         try {
+            Object keyObj = contentValues.get(DataBaseHistorySearch.DB_COLUMN_KEY);
+            if (keyObj == null) {
+                XLog.w("DATABASE: skip save, key is null");
+                return;
+            }
             // 先删除原来的记录，再插入新记录
-            String searchKey = contentValues.get(DataBaseHistorySearch.DB_COLUMN_KEY).toString();
+            String searchKey = keyObj.toString();
             sqLiteDatabase.delete(DataBaseHistorySearch.TABLE_NAME, DataBaseHistorySearch.DB_COLUMN_KEY + " = ?", new String[] {searchKey});
             sqLiteDatabase.insert(DataBaseHistorySearch.TABLE_NAME, null, contentValues);
         } catch (Exception e) {

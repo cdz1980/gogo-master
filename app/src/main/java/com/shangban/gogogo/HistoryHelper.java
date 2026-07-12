@@ -100,8 +100,13 @@ public class HistoryHelper {
 
     /** 解析 "[经度:xxx 纬度:yyy]" 格式字符串，返回 {经度, 纬度} */
     public static double[] parseLatLng(String text) {
-        String body = text.substring(text.indexOf('[') + 1, text.indexOf(']'));
+        if (text == null) return null;
+        int start = text.indexOf('[');
+        int end = text.indexOf(']');
+        if (start < 0 || end < 0 || end <= start) return null;
+        String body = text.substring(start + 1, end);
         String[] parts = body.split(" ");
+        if (parts.length < 2) return null;
         double lng = Double.parseDouble(parts[0].substring(parts[0].indexOf(':') + 1));
         double lat = Double.parseDouble(parts[1].substring(parts[1].indexOf(':') + 1));
         return new double[]{lng, lat};
