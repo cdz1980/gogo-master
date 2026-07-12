@@ -141,8 +141,10 @@ public class MainActivity extends BaseActivity {
 
     private String address = "东城印象C区";
     private String city = "成都市";
-    public static double latLng0 = 104.12523511357;
-    public static double latLng1= 30.67837095381;
+    // 锁定定位：开启后模拟位置固定为 LOCKED_LONGITUDE/LOCKED_LATITUDE（东城印象C区·成都市），默认开启
+    public static boolean sLocationLocked = true;
+    public static final double LOCKED_LONGITUDE = 104.12523511357;
+    public static final double LOCKED_LATITUDE = 30.67837095381;
     /* 对外 */
     public static final String LAT_MSG_ID = "LAT_VALUE";
     public static final String LNG_MSG_ID = "LNG_VALUE";
@@ -445,11 +447,9 @@ public class MainActivity extends BaseActivity {
                 File file = new File(getExternalFilesDir("Logs"), GoApplication.LOG_FILE_NAME);
                 GoUtils.shareFile(this, file, item.getTitle().toString());
             } else if (id == R.id.nav_contact) {
-                latLng0 = (latLng0 == 0.00) ? 104.12523511357 : 0.00;
+                sLocationLocked = !sLocationLocked;
                 DrawerLayout drawer = findViewById(R.id.drawer_layout);
-                Snackbar.make(drawer, latLng0 == 0.00 ? "已解锁定位" : "已锁定定位", Snackbar.LENGTH_SHORT).show();
-
-
+                Snackbar.make(drawer, sLocationLocked ? "已锁定定位" : "已解锁定位", Snackbar.LENGTH_SHORT).show();
 
             }else if (id == R.id.nav_photo) {
                 openGalleryForMultipleSelection();
@@ -508,8 +508,8 @@ public class MainActivity extends BaseActivity {
         }
 
         // 检查无障碍服务是否已开启
-        if (!isAccessibilityServiceEnabled()) {
-            showEnableAccessibilityServiceDialog();
+        if (!GoUtils.isAccessibilityServiceEnabled(this, com.shangban.gogogo.autoclick.AutoClickService.class)) {
+            GoUtils.showEnableAccessibilityServiceDialog(this);
             return;
         }
 
@@ -526,44 +526,14 @@ public class MainActivity extends BaseActivity {
         startService(intent);
     }
 
-    /**
-     * 检查无障碍服务是否已开启
-     */
-    private boolean isAccessibilityServiceEnabled() {
-        String serviceName = getPackageName() + "/" + com.shangban.gogogo.autoclick.AutoClickService.class.getCanonicalName();
-        String enabledServices = android.provider.Settings.Secure.getString(
-                getContentResolver(),
-                android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
-        );
-        return enabledServices != null && enabledServices.contains(serviceName);
-    }
 
-    /**
-     * 引导用户开启无障碍服务
-     */
-    private void showEnableAccessibilityServiceDialog() {
-        new AlertDialog.Builder(this)
-                .setTitle("启用无障碍服务")
-                .setMessage("游戏连点功能需要开启无障碍服务权限才能正常工作。\n\n开启步骤：设置 → 更多设置 → 无障碍 → 已安装的应用 → Gogogo → 开启")
-                .setPositiveButton("去设置", (dialog, which) -> {
-                    try {
-                        Intent intent = new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS);
-                        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                        startActivity(intent);
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                    }
-                })
-                .setNegativeButton("取消", null)
-                .show();
-    }
 
 
     private void handleSelectedImage(Uri uri) {
         new Thread(() -> {
             try {
                 // ===== 1. 获取原始图片路径 =====
-                String originalPath = getImagePathFromUri(uri);
+                String originalPath = queryImageDataColumn(uri);
                 if (originalPath == null || originalPath.isEmpty()) {
                     throw new IOException("无法获取图片原始路径");
                 }
@@ -640,7 +610,7 @@ public class MainActivity extends BaseActivity {
      * 生成水印文本（保持原有逻辑）
      */
     private String generateWatermarkText() {
-        return (latLng0 != 0.0)
+        return sLocationLocked
                 ? "东城印象C区 · 成都市"
                 : (address + " · " + city);
     }
@@ -658,11 +628,6 @@ public class MainActivity extends BaseActivity {
 
 
 
-
-    // 获取图片真实路径的辅助方法
-    private String getImagePathFromUri(Uri uri) {
-        return queryImageDataColumn(uri);
-    }
 
     private static final int PERMISSION_REQUEST_LOCATION = 101;
 

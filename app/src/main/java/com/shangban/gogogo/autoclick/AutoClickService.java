@@ -33,6 +33,7 @@ import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import androidx.preference.PreferenceManager;
 
 import com.shangban.gogogo.R;
+import com.shangban.gogogo.utils.GoUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -404,9 +405,9 @@ public class AutoClickService extends AccessibilityService {
 
     private void enterRecordMode() {
         // 检查无障碍服务是否正常运行
-        if (!isAccessibilityServiceEnabled()) {
+        if (!GoUtils.isAccessibilityServiceEnabled(this, AutoClickService.class)) {
             //Toast.makeText(this, "无障碍服务未正确开启，请先设置", Toast.LENGTH_LONG).show();
-            guideToAccessibilitySettings();
+            GoUtils.openAccessibilitySettings(this);
             return;
         }
 
@@ -672,9 +673,9 @@ public class AutoClickService extends AccessibilityService {
         }
 
         // 检查无障碍服务是否正常运行
-        if (!isAccessibilityServiceEnabled()) {
+        if (!GoUtils.isAccessibilityServiceEnabled(this, AutoClickService.class)) {
             //Toast.makeText(this, "无障碍服务未正确开启，请先设置", Toast.LENGTH_LONG).show();
-            guideToAccessibilitySettings();
+            GoUtils.openAccessibilitySettings(this);
             return;
         }
 
@@ -809,9 +810,9 @@ public class AutoClickService extends AccessibilityService {
         }
 
         // 检查无障碍服务是否正常运行
-        if (!isAccessibilityServiceEnabled()) {
+        if (!GoUtils.isAccessibilityServiceEnabled(this, AutoClickService.class)) {
             //Toast.makeText(this, "无障碍服务未正确开启，请先设置", Toast.LENGTH_LONG).show();
-            guideToAccessibilitySettings();
+            GoUtils.openAccessibilitySettings(this);
             return;
         }
 
@@ -1158,33 +1159,9 @@ public class AutoClickService extends AccessibilityService {
         }
     }
 
-    // ==================== 无障碍服务检查方法 ====================
 
-    /**
-     * 检查无障碍服务是否已正确开启
-     */
-    private boolean isAccessibilityServiceEnabled() {
-        try {
-            String serviceName = getPackageName() + "/" + AutoClickService.class.getCanonicalName();
-            String enabledServices = android.provider.Settings.Secure.getString(
-                    getContentResolver(),
-                    android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
-            );
-            return enabledServices != null && enabledServices.contains(serviceName);
-        } catch (Exception e) {
-            return false;
-        }
-    }
 
-    /**
-     * 引导用户去无障碍设置页面
-     */
-    private void guideToAccessibilitySettings() {
-        Intent intent = new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        startActivity(intent);
-        //Toast.makeText(this, "请在无障碍列表中找到 \"" + getString(R.string.app_name) + "\" 并开启服务", Toast.LENGTH_LONG).show();
-    }
+
 
     @Override
     protected void onServiceConnected() {

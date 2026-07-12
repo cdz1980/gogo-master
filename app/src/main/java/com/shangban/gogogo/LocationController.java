@@ -98,9 +98,9 @@ public class LocationController {
                         MainActivity.mMarkLatLngMap.longitude,
                         MainActivity.mMarkLatLngMap.latitude);
                 double alt = Double.parseDouble(prefs.getString("setting_altitude", "55.0"));
-                if (MainActivity.latLng0 != 0.0) {
-                    latLng[0] = MainActivity.latLng0;
-                    latLng[1] = MainActivity.latLng1;
+                if (MainActivity.sLocationLocked) {
+                    latLng[0] = MainActivity.LOCKED_LONGITUDE;
+                    latLng[1] = MainActivity.LOCKED_LATITUDE;
                 }
                 if (mServiceBinder != null) {
                     mServiceBinder.setPosition(latLng[0], latLng[1], alt);
@@ -146,9 +146,9 @@ public class LocationController {
         double[] latLng = MapUtils.bd2wgs(
                 MainActivity.mMarkLatLngMap.longitude,
                 MainActivity.mMarkLatLngMap.latitude);
-        if (MainActivity.latLng0 != 0.0) {
-            latLng[0] = MainActivity.latLng0;
-            latLng[1] = MainActivity.latLng1;
+        if (MainActivity.sLocationLocked) {
+            latLng[0] = MainActivity.LOCKED_LONGITUDE;
+            latLng[1] = MainActivity.LOCKED_LATITUDE;
         }
         intent.putExtra("LNG_VALUE", latLng[0]);
         intent.putExtra("LAT_VALUE", latLng[1]);

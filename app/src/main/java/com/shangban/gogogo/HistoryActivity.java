@@ -30,6 +30,7 @@ import java.util.Map;
 
 import com.shangban.gogogo.database.DataBaseHistoryLocation;
 import com.shangban.gogogo.utils.GoUtils;
+import com.shangban.gogogo.utils.MapUtils;
 
 public class HistoryActivity extends BaseActivity {
     public static final String KEY_ID = "KEY_ID";
@@ -230,8 +231,8 @@ public class HistoryActivity extends BaseActivity {
         double randomLonOffset = (Math.random() * 2 - 1) * lon_max_offset;  // Longitude offset (meters)
         double randomLatOffset = (Math.random() * 2 - 1) * lat_max_offset;  // Latitude offset (meters)
 
-        lon += randomLonOffset / 111320;    // (meters -> longitude)
-        lat += randomLatOffset / 110574;    // (meters -> latitude)
+        lon += randomLonOffset / MapUtils.METERS_PER_DEG_LNG;    // (meters -> longitude)
+        lat += randomLatOffset / MapUtils.METERS_PER_DEG_LAT;    // (meters -> latitude)
 
         String offsetMessage = String.format(Locale.US, "经度偏移: %.2f米\n纬度偏移: %.2f米", randomLonOffset, randomLatOffset);
         GoUtils.DisplayToast(this, offsetMessage);

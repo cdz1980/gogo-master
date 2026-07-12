@@ -38,6 +38,7 @@ import com.elvishew.xlog.XLog;
 import com.shangban.gogogo.MainActivity;
 import com.shangban.gogogo.R;
 import com.shangban.gogogo.joystick.JoyStick;
+import com.shangban.gogogo.utils.MapUtils;
 
 public class ServiceGo extends Service {
     // 定位相关变量
@@ -486,8 +487,8 @@ public class ServiceGo extends Service {
             return;
         }
 
-        double dLatM = (mCurLat - mPrevLat) * 110574.0;
-        double dLngM = (mCurLng - mPrevLng) * 111320.0 * Math.cos(Math.abs(mCurLat) * Math.PI / 180.0);
+        double dLatM = (mCurLat - mPrevLat) * MapUtils.METERS_PER_DEG_LAT;
+        double dLngM = (mCurLng - mPrevLng) * MapUtils.METERS_PER_DEG_LNG * Math.cos(Math.abs(mCurLat) * Math.PI / 180.0);
         double distance = Math.sqrt(dLatM * dLatM + dLngM * dLngM);
         double dtSec = (nowNanos - mPrevTimeNanos) / 1_000_000_000.0;
 

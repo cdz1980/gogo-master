@@ -217,6 +217,38 @@ public class GoUtils {
                 "去关闭", "忽略", new Intent(Settings.ACTION_WIFI_SETTINGS));
     }
 
+    // 检查指定无障碍服务是否已开启（MainActivity 与 AutoClickService 共用）
+    public static boolean isAccessibilityServiceEnabled(Context context, Class<?> serviceClass) {
+        try {
+            String serviceName = context.getPackageName() + "/" + serviceClass.getCanonicalName();
+            String enabledServices = android.provider.Settings.Secure.getString(
+                    context.getContentResolver(),
+                    android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+            return enabledServices != null && enabledServices.contains(serviceName);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    // 提醒开启无障碍服务的弹框
+    public static void showEnableAccessibilityServiceDialog(Context context) {
+        showSettingsDialog(context, "启用无障碍服务",
+                "游戏连点功能需要开启无障碍服务权限才能正常工作。\n\n开启步骤：设置 → 更多设置 → 无障碍 → 已安装的应用 → Gogogo → 开启",
+                "去设置", "取消",
+                new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));
+    }
+
+    // 直接跳转无障碍设置页面
+    public static void openAccessibilitySettings(Context context) {
+        try {
+            Intent intent = new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(intent);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
     public static  void DisplayToast(Context context, String str) {
         Toast toast = Toast.makeText(context, str, Toast.LENGTH_LONG);
         toast.setGravity(Gravity.TOP, 0, 100);

@@ -7,6 +7,10 @@ public class MapUtils {
     public final static double a = 6378245.0;
     public final static double ee = 0.00669342162296594323;
     public final static double x_pi = 3.14159265358979324 * 3000.0 / 180.0;
+
+    // 经纬度与米换算常数：每度纬度约对应 110574 米；赤道处每度经度约对应 111320 米
+    public final static double METERS_PER_DEG_LAT = 110574.0;
+    public final static double METERS_PER_DEG_LNG = 111320.0;
     
     public static double[] bd2wgs(double lon, double lat) {
         double[] bd2Gcj = bd09togcj02(lon, lat);
