@@ -227,18 +227,19 @@ public class AutoClickService extends AccessibilityService {
         }
     }
 
-    private void createFloatingControl() {
-        LayoutInflater inflater = LayoutInflater.from(this);
-        floatingView = inflater.inflate(R.layout.floating_auto_click, null);
-
+    // 构建并挂载悬浮窗（消除 createFloatingControl 与 showFloatingControl 的重复 inflate/setup）
+    private void inflateAndSetupFloating() {
+        floatingView = LayoutInflater.from(this).inflate(R.layout.floating_auto_click, null);
         floatingParams = buildFloatingParams();
-
         setupFloatingButtons();
         setupDragListener(floatingView);
         initGroupSpinner();
         updateStatusDisplay();
-
         windowManager.addView(floatingView, floatingParams);
+    }
+
+    private void createFloatingControl() {
+        inflateAndSetupFloating();
     }
 
     // 统一构建悬浮窗布局参数（消除 createFloatingControl 与 showFloatingControl 的重复，并修正 layoutType 死代码）
@@ -380,19 +381,25 @@ public class AutoClickService extends AccessibilityService {
         if (btnFinishRecord != null) btnFinishRecord.setVisibility(View.GONE);
     }
 
+    // 设置瞄准器是否可触摸（锁定=不可触摸，解锁=可触摸），消除 lock/unlock 的重复 flags 设置
+    private void setIndicatorTouchable(boolean touchable) {
+        int flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN;
+        if (!touchable) {
+            flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+        }
+        indicatorParams.flags = flags;
+        windowManager.updateViewLayout(clickIndicator, indicatorParams);
+    }
+
     // 锁定瞄准器（开始点击时调用）
     private void lockIndicator() {
-        indicatorParams.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE |
-                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE |
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN;
-        windowManager.updateViewLayout(clickIndicator, indicatorParams);
+        setIndicatorTouchable(false);
     }
 
     // 解锁瞄准器（停止点击时调用）
     private void unlockIndicator() {
-        indicatorParams.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE |
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN;
-        windowManager.updateViewLayout(clickIndicator, indicatorParams);
+        setIndicatorTouchable(true);
     }
 
     private void enterRecordMode() {
@@ -986,25 +993,15 @@ public class AutoClickService extends AccessibilityService {
     }
 
     private void updateActualFrequencyDisplay() {
-        if (floatingView != null) {
-            TextView tvSequenceInfo = floatingView.findViewById(R.id.tv_sequence_info);
-            if (tvSequenceInfo != null) {
-                if (isRunning && actualCps > 0) {
-                    tvSequenceInfo.setText("实际:" + actualCps + "/秒");
-                } else {
-                    tvSequenceInfo.setText("目标:" + targetCps + "/秒");
-                }
-            }
+        if (isRunning && actualCps > 0) {
+            updateSequenceInfo("实际:" + actualCps + "/秒");
+        } else {
+            updateSequenceInfo("目标:" + targetCps + "/秒");
         }
     }
 
     private void updateStatusDisplay() {
-        if (floatingView != null) {
-            TextView tvSequenceInfo = floatingView.findViewById(R.id.tv_sequence_info);
-            if (tvSequenceInfo != null) {
-                tvSequenceInfo.setText("目标:" + targetCps + "/秒");
-            }
-        }
+        updateSequenceInfo("目标:" + targetCps + "/秒");
         setProgressText(executeCount > 0 ? "0/" + executeCount : "0");
     }
 
@@ -1025,9 +1022,7 @@ public class AutoClickService extends AccessibilityService {
         clickIndicator = new View(this);
         clickIndicator.setBackgroundResource(R.drawable.click_indicator);
 
-        int layoutType = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ?
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY :
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
+        int layoutType = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
 
         // 初始状态：可拖动（不设置 NOT_TOUCHABLE）
         indicatorParams = new WindowManager.LayoutParams(
@@ -1155,17 +1150,7 @@ public class AutoClickService extends AccessibilityService {
     public void showFloatingControl() {
         if (floatingView != null || windowManager == null) return;
 
-        LayoutInflater inflater = LayoutInflater.from(this);
-        floatingView = inflater.inflate(R.layout.floating_auto_click, null);
-
-        floatingParams = buildFloatingParams();
-
-        setupFloatingButtons();
-        setupDragListener(floatingView);
-        initGroupSpinner();
-        updateStatusDisplay();
-
-        windowManager.addView(floatingView, floatingParams);
+        inflateAndSetupFloating();
 
         // 重建瞄准器
         if (clickIndicator == null) {

@@ -139,71 +139,58 @@ public class JoyStick extends View {
         resetBaiduMap();
     }
 
+    // 切换到指定悬浮窗：移除另外两个、按需添加目标（MAP 类型添加前重置地图）
+    private void switchWindow(int targetType, View targetLayout) {
+        if (targetLayout != mJoystickLayout && mJoystickLayout.getParent() != null) {
+            mWindowManager.removeView(mJoystickLayout);
+        }
+        if (targetLayout != mMapLayout && mMapLayout.getParent() != null) {
+            mWindowManager.removeView(mMapLayout);
+        }
+        if (targetLayout != mHistoryLayout && mHistoryLayout.getParent() != null) {
+            mWindowManager.removeView(mHistoryLayout);
+        }
+        if (targetLayout.getParent() == null) {
+            if (targetType == WINDOW_TYPE_MAP) {
+                resetBaiduMap();
+            }
+            mWindowManager.addView(targetLayout, mWindowParamCurrent);
+        }
+    }
+
     public void show() {
         switch (mCurWin) {
             case WINDOW_TYPE_MAP:
-                if (mJoystickLayout.getParent() != null) {
-                    mWindowManager.removeView(mJoystickLayout);
-                }
-                if (mHistoryLayout.getParent() != null) {
-                    mWindowManager.removeView(mHistoryLayout);
-                }
-                if (mMapLayout.getParent() == null) {
-                    resetBaiduMap();
-                    mWindowManager.addView(mMapLayout, mWindowParamCurrent);
-                }
+                switchWindow(WINDOW_TYPE_MAP, mMapLayout);
                 break;
             case WINDOW_TYPE_HISTORY:
-                if (mMapLayout.getParent() != null) {
-                    mWindowManager.removeView(mMapLayout);
-                }
-                if (mJoystickLayout.getParent() != null) {
-                    mWindowManager.removeView(mJoystickLayout);
-                }
-                if (mHistoryLayout.getParent() == null) {
-                    mWindowManager.addView(mHistoryLayout, mWindowParamCurrent);
-                }
+                switchWindow(WINDOW_TYPE_HISTORY, mHistoryLayout);
                 break;
             case WINDOW_TYPE_JOYSTICK:
-                if (mMapLayout.getParent() != null) {
-                    mWindowManager.removeView(mMapLayout);
-                }
-                if (mHistoryLayout.getParent() != null) {
-                    mWindowManager.removeView(mHistoryLayout);
-                }
-                if (mJoystickLayout.getParent() == null) {
-                    mWindowManager.addView(mJoystickLayout, mWindowParamCurrent);
-                }
+                switchWindow(WINDOW_TYPE_JOYSTICK, mJoystickLayout);
                 break;
+        }
+    }
+
+    // 立即移除全部悬浮窗布局（消除 hide 与 destroy 的重复）
+    private void removeAllOverlays() {
+        if (mMapLayout.getParent() != null) {
+            mWindowManager.removeViewImmediate(mMapLayout);
+        }
+        if (mJoystickLayout.getParent() != null) {
+            mWindowManager.removeViewImmediate(mJoystickLayout);
+        }
+        if (mHistoryLayout.getParent() != null) {
+            mWindowManager.removeViewImmediate(mHistoryLayout);
         }
     }
 
     public void hide() {
-        if (mMapLayout.getParent() != null) {
-            mWindowManager.removeViewImmediate(mMapLayout);
-        }
-
-        if (mJoystickLayout.getParent() != null) {
-            mWindowManager.removeViewImmediate(mJoystickLayout);
-        }
-
-        if (mHistoryLayout.getParent() != null) {
-            mWindowManager.removeViewImmediate(mHistoryLayout);
-        }
+        removeAllOverlays();
     }
 
     public void destroy() {
-        if (mMapLayout.getParent() != null) {
-            mWindowManager.removeViewImmediate(mMapLayout);
-        }
-
-        if (mJoystickLayout.getParent() != null) {
-            mWindowManager.removeViewImmediate(mJoystickLayout);
-        }
-
-        if (mHistoryLayout.getParent() != null) {
-            mWindowManager.removeViewImmediate(mHistoryLayout);
-        }
+        removeAllOverlays();
 
         mBaiduMap.setMyLocationEnabled(false);
         mMapView.onDestroy();
@@ -553,6 +540,13 @@ public class JoyStick extends View {
         });
     }
 
+    // 平移地图到指定点（缩放 18），消除 resetBaiduMap 与 markBaiduMap 的重复
+    private void moveMapTo(LatLng point) {
+        MapStatus.Builder builder = new MapStatus.Builder();
+        builder.target(point).zoom(18.0f);
+        mBaiduMap.animateMapStatus(MapStatusUpdateFactory.newMapStatus(builder.build()));
+    }
+
     private void resetBaiduMap() {
         mBaiduMap.clear();
 
@@ -562,9 +556,7 @@ public class JoyStick extends View {
                 .build();
         mBaiduMap.setMyLocationData(locData);
 
-        MapStatus.Builder builder = new MapStatus.Builder();
-        builder.target(mCurMapLngLat).zoom(18.0f);
-        mBaiduMap.animateMapStatus(MapStatusUpdateFactory.newMapStatus(builder.build()));
+        moveMapTo(mCurMapLngLat);
     }
 
     private void markBaiduMap(LatLng latLng) {
@@ -574,9 +566,7 @@ public class JoyStick extends View {
         mBaiduMap.clear();
         mBaiduMap.addOverlay(ooA);
 
-        MapStatus.Builder builder = new MapStatus.Builder();
-        builder.target(latLng).zoom(18.0f);
-        mBaiduMap.animateMapStatus(MapStatusUpdateFactory.newMapStatus(builder.build()));
+        moveMapTo(latLng);
     }
 
 
