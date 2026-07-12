@@ -401,35 +401,41 @@ public class ServiceGo extends Service {
         }
     }
 
-    private void removeTestProviderGPS() {
+    // 统一的 removeTestProvider（消除四个 removeTestProviderXxx 的重复）
+    private void removeTestProvider(String provider) {
         try {
-            if (mLocManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-                mLocManager.setTestProviderEnabled(LocationManager.GPS_PROVIDER, false);
-                mLocManager.removeTestProvider(LocationManager.GPS_PROVIDER);
+            if (mLocManager.isProviderEnabled(provider)) {
+                mLocManager.setTestProviderEnabled(provider, false);
+                mLocManager.removeTestProvider(provider);
             }
         } catch (Exception e) {
-            XLog.e("SERVICEGO: ERROR - removeTestProviderGPS");
+            XLog.e("SERVICEGO: ERROR - removeTestProvider " + provider);
         }
     }
 
-    // 注意下面临时添加 @SuppressLint("wrongconstant") 以处理 addTestProvider 参数值的 lint 错误
+    // 统一的 addTestProvider（消除四个 addTestProviderXxx 的重复，参数原样透传）
     @SuppressLint("wrongconstant")
-    private void addTestProviderGPS() {
+    private void addTestProvider(String provider, boolean requiresNetwork, boolean requiresSatellite,
+            boolean requiresCell, boolean hasMonetaryCost, boolean supportsAltitude,
+            boolean supportsSpeed, boolean supportsBearing, int powerUsage, int accuracy) {
         try {
-            // 注意，由于 android api 问题，下面的参数会提示错误(以下参数是通过相关API获取的真实GPS参数，不是随便写的)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                mLocManager.addTestProvider(LocationManager.GPS_PROVIDER, false, true, false,
-                        false, true, true, true, ProviderProperties.POWER_USAGE_HIGH, ProviderProperties.ACCURACY_FINE);
-            } else {
-                mLocManager.addTestProvider(LocationManager.GPS_PROVIDER, false, true, false,
-                        false, true, true, true, Criteria.POWER_HIGH, Criteria.ACCURACY_FINE);
-            }
-            if (!mLocManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-                mLocManager.setTestProviderEnabled(LocationManager.GPS_PROVIDER, true);
+            mLocManager.addTestProvider(provider, requiresNetwork, requiresSatellite, requiresCell,
+                    hasMonetaryCost, supportsAltitude, supportsSpeed, supportsBearing, powerUsage, accuracy);
+            if (!mLocManager.isProviderEnabled(provider)) {
+                mLocManager.setTestProviderEnabled(provider, true);
             }
         } catch (Exception e) {
-            XLog.e("SERVICEGO: ERROR - addTestProviderGPS");
+            XLog.e("SERVICEGO: ERROR - addTestProvider " + provider);
         }
+    }
+
+    private void removeTestProviderGPS() {
+        removeTestProvider(LocationManager.GPS_PROVIDER);
+    }
+
+    private void addTestProviderGPS() {
+        addTestProvider(LocationManager.GPS_PROVIDER, false, true, false, false, true, true, true,
+                ProviderProperties.POWER_USAGE_HIGH, ProviderProperties.ACCURACY_FINE);
     }
 
     // 每次循环微调卫星信噪比，模拟真实卫星信号波动
@@ -513,36 +519,12 @@ public class ServiceGo extends Service {
     }
 
     private void removeTestProviderNetwork() {
-        try {
-            if (mLocManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
-                mLocManager.setTestProviderEnabled(LocationManager.NETWORK_PROVIDER, false);
-                mLocManager.removeTestProvider(LocationManager.NETWORK_PROVIDER);
-            }
-        } catch (Exception e) {
-            XLog.e("SERVICEGO: ERROR - removeTestProviderNetwork");
-        }
+        removeTestProvider(LocationManager.NETWORK_PROVIDER);
     }
 
-    // 注意下面临时添加 @SuppressLint("wrongconstant") 以处理 addTestProvider 参数值的 lint 错误
-    @SuppressLint("wrongconstant")
     private void addTestProviderNetwork() {
-        try {
-            // 注意，由于 android api 问题，下面的参数会提示错误(以下参数是通过相关API获取的真实NETWORK参数，不是随便写的)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                mLocManager.addTestProvider(LocationManager.NETWORK_PROVIDER, true, false,
-                        true, true, true, true,
-                        true, ProviderProperties.POWER_USAGE_LOW, ProviderProperties.ACCURACY_COARSE);
-            } else {
-                mLocManager.addTestProvider(LocationManager.NETWORK_PROVIDER, true, false,
-                        true, true, true, true,
-                        true, Criteria.POWER_LOW, Criteria.ACCURACY_COARSE);
-            }
-            if (!mLocManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
-                mLocManager.setTestProviderEnabled(LocationManager.NETWORK_PROVIDER, true);
-            }
-        } catch (SecurityException e) {
-            XLog.e("SERVICEGO: ERROR - addTestProviderNetwork");
-        }
+        addTestProvider(LocationManager.NETWORK_PROVIDER, true, false, true, true, true, true,
+                true, ProviderProperties.POWER_USAGE_LOW, ProviderProperties.ACCURACY_COARSE);
     }
 
     private void setLocationNetwork() {
@@ -570,32 +552,12 @@ public class ServiceGo extends Service {
 
     // ==================== PASSIVE_PROVIDER 模拟 ====================
     private void removeTestProviderPassive() {
-        try {
-            if (mLocManager.isProviderEnabled(LocationManager.PASSIVE_PROVIDER)) {
-                mLocManager.setTestProviderEnabled(LocationManager.PASSIVE_PROVIDER, false);
-                mLocManager.removeTestProvider(LocationManager.PASSIVE_PROVIDER);
-            }
-        } catch (Exception e) {
-            // PASSIVE 有时不可移除，忽略
-        }
+        removeTestProvider(LocationManager.PASSIVE_PROVIDER);
     }
 
-    @SuppressLint("wrongconstant")
     private void addTestProviderPassive() {
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                mLocManager.addTestProvider(LocationManager.PASSIVE_PROVIDER, false, true, false,
-                        false, true, true, true, ProviderProperties.POWER_USAGE_HIGH, ProviderProperties.ACCURACY_FINE);
-            } else {
-                mLocManager.addTestProvider(LocationManager.PASSIVE_PROVIDER, false, true, false,
-                        false, true, true, true, Criteria.POWER_HIGH, Criteria.ACCURACY_FINE);
-            }
-            if (!mLocManager.isProviderEnabled(LocationManager.PASSIVE_PROVIDER)) {
-                mLocManager.setTestProviderEnabled(LocationManager.PASSIVE_PROVIDER, true);
-            }
-        } catch (Exception e) {
-            // PASSIVE 有时不可添加，忽略
-        }
+        addTestProvider(LocationManager.PASSIVE_PROVIDER, false, true, false, false, true, true, true,
+                ProviderProperties.POWER_USAGE_HIGH, ProviderProperties.ACCURACY_FINE);
     }
 
     private void setLocationPassive() {
@@ -618,32 +580,12 @@ public class ServiceGo extends Service {
 
     // ==================== FUSED_PROVIDER 模拟 ====================
     private void removeTestProviderFused() {
-        try {
-            if (mLocManager.isProviderEnabled(LocationManager.FUSED_PROVIDER)) {
-                mLocManager.setTestProviderEnabled(LocationManager.FUSED_PROVIDER, false);
-                mLocManager.removeTestProvider(LocationManager.FUSED_PROVIDER);
-            }
-        } catch (Exception e) {
-            // FUSED 通常不可移除，忽略
-        }
+        removeTestProvider(LocationManager.FUSED_PROVIDER);
     }
 
-    @SuppressLint("wrongconstant")
     private void addTestProviderFused() {
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                mLocManager.addTestProvider(LocationManager.FUSED_PROVIDER, true, true, false,
-                        false, true, true, true, ProviderProperties.POWER_USAGE_HIGH, ProviderProperties.ACCURACY_FINE);
-            } else {
-                mLocManager.addTestProvider(LocationManager.FUSED_PROVIDER, true, true, false,
-                        false, true, true, true, Criteria.POWER_HIGH, Criteria.ACCURACY_FINE);
-            }
-            if (!mLocManager.isProviderEnabled(LocationManager.FUSED_PROVIDER)) {
-                mLocManager.setTestProviderEnabled(LocationManager.FUSED_PROVIDER, true);
-            }
-        } catch (Exception e) {
-            // FUSED 通常不可添加，忽略
-        }
+        addTestProvider(LocationManager.FUSED_PROVIDER, true, true, false, false, true, true, true,
+                ProviderProperties.POWER_USAGE_HIGH, ProviderProperties.ACCURACY_FINE);
     }
 
     private void setLocationFused() {
