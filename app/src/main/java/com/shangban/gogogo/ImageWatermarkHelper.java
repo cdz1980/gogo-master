@@ -25,6 +25,11 @@ import java.util.Locale;
 public class ImageWatermarkHelper {
 
     private static final int LINE_COLOR = 0xFFFFFFFF;
+    private static final float WATERMARK_TARGET_WIDTH = 3072f;
+    private static final float WATERMARK_TARGET_HEIGHT = 4096f;
+    private static final float WATERMARK_ICON_SCALE = 0.8f;
+    private static final float DINGDING_ICON_SCALE = 0.3f;
+    private static final String WATERMARK_NAME = "陈万林";
     private final Context context;
 
     public ImageWatermarkHelper(Context context) {
@@ -40,8 +45,8 @@ public class ImageWatermarkHelper {
         Bitmap mutableBitmap = originalBitmap.copy(Bitmap.Config.ARGB_8888, true);
         Canvas canvas = new Canvas(mutableBitmap);
 
-        final float targetWidth = 3072f;
-        final float targetHeight = 4096f;
+        final float targetWidth = WATERMARK_TARGET_WIDTH;
+        final float targetHeight = WATERMARK_TARGET_HEIGHT;
         float scaleX = mutableBitmap.getWidth() / targetWidth;
         float scaleY = mutableBitmap.getHeight() / targetHeight;
         float scale = Math.min(scaleX, scaleY);
@@ -123,7 +128,7 @@ public class ImageWatermarkHelper {
         addressPaint.setTextSize(calculateScaledValue(100f, scale));
         addressPaint.setTextAlign(Paint.Align.RIGHT);
 
-        Bitmap dili = scaleWatermark(R.drawable.dili, 0.8f * scale);
+        Bitmap dili = scaleWatermark(R.drawable.dili, WATERMARK_ICON_SCALE * scale);
         float textWidth = addressPaint.measureText(dynamicAddress);
         float textHeight = -addressPaint.ascent() + addressPaint.descent();
 
@@ -144,14 +149,14 @@ public class ImageWatermarkHelper {
         namePaint.setTextSize(calculateScaledValue(100f, scale));
         namePaint.setTextAlign(Paint.Align.RIGHT);
 
-        String name = "陈万林";
+        String name = WATERMARK_NAME;
         float nameWidth = namePaint.measureText(name);
         float nameHeight = -namePaint.ascent() + namePaint.descent();
 
         float nameX = textX;
         float nameY = textY - textHeight - verticalSpacing;
 
-        Bitmap touxiang = scaleWatermark(R.drawable.touxiang, 0.8f * scale);
+        Bitmap touxiang = scaleWatermark(R.drawable.touxiang, WATERMARK_ICON_SCALE * scale);
         float avatarX = nameX - nameWidth - iconTextSpacing - touxiang.getWidth() - calculateScaledValue(20f, scale);
         float avatarY = nameY - calculateScaledValue(120f, scale);
 
@@ -162,13 +167,11 @@ public class ImageWatermarkHelper {
     // ==================== 装饰性水印钉钉 ====================
     private void drawDingdingIcon(Canvas canvas, float scale) {
         Paint paint = new Paint();
-        ColorMatrix colorMatrix = new ColorMatrix();
-        colorMatrix.setScale(1, 1, 1, 1);
-        paint.setColorFilter(new ColorMatrixColorFilter(colorMatrix));
+        paint.setColorFilter(new ColorMatrixColorFilter(new ColorMatrix()));
         paint.setAlpha(128);
         paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_OVER));
 
-        Bitmap dingding = scaleWatermark(R.drawable.dingding, 0.3f * scale);
+        Bitmap dingding = scaleWatermark(R.drawable.dingding, DINGDING_ICON_SCALE * scale);
         canvas.drawBitmap(dingding, calculateScaledValue(335f, scale), calculateScaledValue(425f, scale), paint);
     }
 

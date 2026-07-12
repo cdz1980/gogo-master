@@ -52,7 +52,7 @@ public class FragmentSettings extends PreferenceFragmentCompat {
         if (pfJoystick != null) {
             // 使用自定义 SummaryProvider
             pfJoystick.setSummaryProvider((Preference.SummaryProvider<ListPreference>) preference -> getResources().getString(R.string.setting_current_value) + Objects.requireNonNull(preference.getEntry()));
-            pfJoystick.setOnPreferenceChangeListener((preference, newValue) -> newValue.toString().trim().length() != 0);
+            pfJoystick.setOnPreferenceChangeListener((preference, newValue) -> !newValue.toString().trim().isEmpty());
         }
 
         EditTextPreference pfWalk = findPreference("setting_walk");
@@ -73,7 +73,7 @@ public class FragmentSettings extends PreferenceFragmentCompat {
                 if(((SwitchPreferenceCompat) preference).isChecked() != (Boolean) newValue) {
                     XLog.d(preference.getKey() + newValue);
 
-                    if (Boolean.parseBoolean(newValue.toString())) {
+                    if ((Boolean) newValue) {
                         XLog.d("on");
                     } else {
                         XLog.d("off");

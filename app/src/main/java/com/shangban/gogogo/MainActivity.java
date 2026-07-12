@@ -158,6 +158,13 @@ public class MainActivity extends BaseActivity {
     public static final String ACTION_STOP_MOCK_LOCATION = "com.shangban.gogogo.gogogo.STOP_MOCK_LOCATION";
     public static final String ACTION_START_MOCK_LOCATION = "com.shangban.gogogo.gogogo.START_MOCK_LOCATION";
 
+    // 以下为提取的命名常量（消除魔法数字）
+    private static final int PERMISSION_REQUEST_STORAGE = 100;
+    private static final int LOCATION_SCAN_INTERVAL_MS = 1000;
+    private static final float MAP_ZOOM_LEVEL = 18.0f;
+    private static final int JPEG_QUALITY = 100;
+    private static final String IMAGE_MIME_TYPE = "image/jpeg";
+
     private OkHttpClient mOkHttpClient;
     private SharedPreferences sharedPreferences;
 
@@ -473,7 +480,7 @@ public class MainActivity extends BaseActivity {
                 != PackageManager.PERMISSION_GRANTED) {
             ActivityCompat.requestPermissions(this,
                     new String[]{Manifest.permission.READ_EXTERNAL_STORAGE},
-                    100);
+                    PERMISSION_REQUEST_STORAGE);
             return;
         }
 
@@ -542,7 +549,7 @@ public class MainActivity extends BaseActivity {
                 ContentResolver resolver = getContentResolver();
                 ContentValues values = new ContentValues();
                 values.put(MediaStore.Images.Media.DISPLAY_NAME, generateUniqueFileName());
-                values.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+                values.put(MediaStore.Images.Media.MIME_TYPE, IMAGE_MIME_TYPE);
                 values.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES); // 保存到相册目录
                 values.put(MediaStore.Images.Media.IS_PENDING, 1); // 标记为正在写入
 
@@ -553,7 +560,7 @@ public class MainActivity extends BaseActivity {
                 // ===== 3. 添加水印并写入 =====
                 Bitmap watermarkedBitmap = mWatermarkHelper.addCustomWatermark(originalPath, generateWatermarkText());
                 try (OutputStream out = resolver.openOutputStream(savedUri)) {
-                    watermarkedBitmap.compress(Bitmap.CompressFormat.JPEG, 100, out);
+                    watermarkedBitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out);
                 }
 
                 // ===== 4. 标记写入完成 =====
@@ -647,7 +654,7 @@ public class MainActivity extends BaseActivity {
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
                                            @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == 100 && grantResults.length > 0
+        if (requestCode == PERMISSION_REQUEST_STORAGE && grantResults.length > 0
                 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
             openGalleryForMultipleSelection();
         }
@@ -959,7 +966,7 @@ public class MainActivity extends BaseActivity {
                             isFirstLoc = false;
                             mMarkLatLngMap = new LatLng(latitude, longitude);
                             MapStatus.Builder builder = new MapStatus.Builder();
-                            builder.target(mMarkLatLngMap).zoom(18.0f);
+                            builder.target(mMarkLatLngMap).zoom(MAP_ZOOM_LEVEL);
                             mBaiduMap.animateMapStatus(MapStatusUpdateFactory.newMapStatus(builder.build()));
 
                             XLog.i("首次定位成功: " + latitude + ", " + longitude);
@@ -1001,7 +1008,7 @@ public class MainActivity extends BaseActivity {
         //可选，默认gcj02，设置返回的定位结果坐标系，如果配合百度地图使用，建议设置为bd09ll;
         locationOption.setCoorType("bd09ll");
         //可选，默认0，即仅定位一次，设置发起连续定位请求的间隔需要大于等于1000ms才是有效的
-        locationOption.setScanSpan(1000);
+        locationOption.setScanSpan(LOCATION_SCAN_INTERVAL_MS);
         //可选，设置是否需要地址信息，默认不需要
         locationOption.setIsNeedAddress(true);
         //可选，设置是否需要设备方向结果
@@ -1139,7 +1146,7 @@ public class MainActivity extends BaseActivity {
         mBaiduMap.setMyLocationData(locData);
 
         MapStatus.Builder builder = new MapStatus.Builder();
-        builder.target(new LatLng(mCurrentLat, mCurrentLon)).zoom(18.0f);
+        builder.target(new LatLng(mCurrentLat, mCurrentLon)).zoom(MAP_ZOOM_LEVEL);
         mBaiduMap.animateMapStatus(MapStatusUpdateFactory.newMapStatus(builder.build()));
     }
 
@@ -1400,8 +1407,8 @@ public class MainActivity extends BaseActivity {
             Map<String, Object> poiItem = new HashMap<>();
             poiItem.put(POI_NAME, info.key);
             poiItem.put(POI_ADDRESS, info.city + " " + info.district);
-            poiItem.put(POI_LONGITUDE, "" + info.pt.longitude);
-            poiItem.put(POI_LATITUDE, "" + info.pt.latitude);
+            poiItem.put(POI_LONGITUDE, String.valueOf(info.pt.longitude));
+            poiItem.put(POI_LATITUDE, String.valueOf(info.pt.latitude));
             data.add(poiItem);
         }
         return data;

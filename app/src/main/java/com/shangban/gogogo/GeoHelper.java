@@ -19,6 +19,8 @@ public class GeoHelper {
 
     private static final String IP_API_BASE = "https://ip-api.com/";
     private static final String IP_API_FIELDS = "query,country,countryCode,regionName,city";
+    private static final int CONNECT_TIMEOUT_MS = 8000;
+    private static final int READ_TIMEOUT_MS = 5000;
 
     public static class GeoInfo {
         public String country, countryCode, regionName, city;
@@ -33,8 +35,8 @@ public class GeoHelper {
         HttpURLConnection conn = (HttpURLConnection) url.openConnection();
         conn.setRequestMethod("POST");
         conn.setRequestProperty("Content-Type", "application/json");
-        conn.setConnectTimeout(8000);
-        conn.setReadTimeout(8000);
+        conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
+        conn.setReadTimeout(CONNECT_TIMEOUT_MS);
         conn.setDoOutput(true);
         OutputStreamWriter writer = new OutputStreamWriter(conn.getOutputStream());
         writer.write(jsonInput); writer.flush(); writer.close();
@@ -63,8 +65,8 @@ public class GeoHelper {
     public static GeoInfo singleQuery(String ip) throws Exception {
         URL url = new URL(IP_API_BASE + "json/" + ip + "?fields=" + IP_API_FIELDS);
         HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-        conn.setConnectTimeout(5000);
-        conn.setReadTimeout(5000);
+        conn.setConnectTimeout(READ_TIMEOUT_MS);
+        conn.setReadTimeout(READ_TIMEOUT_MS);
 
         int httpCode = conn.getResponseCode();
         if (httpCode != 200) return null;

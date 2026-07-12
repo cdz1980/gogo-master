@@ -135,8 +135,6 @@ public class HistoryActivity extends BaseActivity {
     }
 
     private boolean deleteRecord(int ID) {
-        boolean deleteRet = true;
-
         try {
             if (ID <= -1) {
                 mHistoryLocationDB.delete(DataBaseHistoryLocation.TABLE_NAME,null, null);
@@ -144,12 +142,11 @@ public class HistoryActivity extends BaseActivity {
                 mHistoryLocationDB.delete(DataBaseHistoryLocation.TABLE_NAME,
                         DataBaseHistoryLocation.DB_COLUMN_ID + " = ?", new String[] {Integer.toString(ID)});
             }
+            return true;
         } catch (Exception e) {
-            deleteRet = false;
             Log.e("HistoryActivity", "ERROR - deleteRecord");
+            return false;
         }
-
-        return deleteRet;
     }
 
     private void initSearchView() {
