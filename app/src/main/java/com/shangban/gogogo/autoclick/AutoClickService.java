@@ -412,6 +412,7 @@ public class AutoClickService extends AccessibilityService {
         unlockIndicator();
 
         // 撤销按钮事件
+        Button btnUndoPoint = floatingView.findViewById(R.id.btn_undo_point);
         if (btnUndoPoint != null) {
             btnUndoPoint.setOnClickListener(v -> undoLastPoint());
         }

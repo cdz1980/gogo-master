@@ -1205,14 +1205,16 @@ public class MainActivity extends BaseActivity {
     }
 
     // 将指定经纬度移动到地图中心并标记（消除多处 POI 点击流程的重复）
-    private double[] focusOnLocation(double lng, double lat, String name) {
+    private double[] focusOnLocation(String lng, String lat, String name) {
+        double dLng = Double.parseDouble(lng);
+        double dLat = Double.parseDouble(lat);
         mMarkName = name;
-        mMarkLatLngMap = new LatLng(lat, lng);
+        mMarkLatLngMap = new LatLng(dLat, dLng);
         mBaiduMap.setMapStatus(MapStatusUpdateFactory.newLatLng(mMarkLatLngMap));
         etSearch.setText(name);
         etSearch.setSelection(etSearch.getText().length());
         markMap();
-        return MapUtils.bd2wgs(lng, lat);
+        return MapUtils.bd2wgs(dLng, dLat);
     }
 
     private void resetMap() {
