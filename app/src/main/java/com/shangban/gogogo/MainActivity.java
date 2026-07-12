@@ -200,9 +200,8 @@ public class MainActivity extends BaseActivity {
     private LinearLayout mHistoryLayout;
     private MenuItem searchItem;
     private SuggestionSearch mSuggestionSearch;
-    /*============================== 更新 相关 ==============================*/
+    /*============================== 广播接收器 相关 ==============================*/
     private BroadcastReceiver mStopMockRcv;
-    private UpdateHelper mUpdateHelper;
     private ImageWatermarkHelper mWatermarkHelper;
     private final ActivityResultLauncher<Intent> imagePickerLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -281,10 +280,6 @@ public class MainActivity extends BaseActivity {
 
         initSearchView();
 
-        mUpdateHelper = new UpdateHelper(this, mOkHttpClient);
-        mUpdateHelper.init();
-        mUpdateHelper.checkUpdate(false);
-
         // 申请定位权限（直接启动时申请，不再走欢迎页）
         requestLocationPermission();
 
@@ -328,7 +323,6 @@ public class MainActivity extends BaseActivity {
         XLog.i("MainActivity: onDestroy");
 
         if (mLocationController != null) mLocationController.destroy();
-        if (mUpdateHelper != null) mUpdateHelper.destroy();
         unregisterReceiver(mStopMockRcv);
 
         if (mSensorController != null) mSensorController.unregisterListener();
@@ -463,8 +457,6 @@ public class MainActivity extends BaseActivity {
                 } catch (Exception e) {
                     GoUtils.DisplayToast(this, getResources().getString(R.string.app_error_dev));
                 }
-            } else if (id == R.id.nav_update) {
-                if (mUpdateHelper != null) mUpdateHelper.checkUpdate(true);
             } else if (id == R.id.nav_feedback) {
                 File file = new File(getExternalFilesDir("Logs"), GoApplication.LOG_FILE_NAME);
                 GoUtils.shareFile(this, file, item.getTitle().toString());
