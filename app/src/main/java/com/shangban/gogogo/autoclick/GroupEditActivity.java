@@ -226,17 +226,15 @@ public class GroupEditActivity extends AppCompatActivity {
     }
 
     private void updatePointList() {
-        pointDisplayList.clear();
-        for (int i = 0; i < tempPoints.size(); i++) {
-            ClickPoint p = tempPoints.get(i);
-            pointDisplayList.add((i + 1) + ". (" + p.getX() + "," + p.getY() + ") 延迟:" + p.getDelayMs() + "ms");
-        }
-        pointsAdapter.notifyDataSetChanged();
+        refreshPointList(tempPoints);
     }
 
     private void updatePointListFromGroup() {
+        refreshPointList(currentGroup.getPoints());
+    }
+
+    private void refreshPointList(List<ClickPoint> points) {
         pointDisplayList.clear();
-        List<ClickPoint> points = currentGroup.getPoints();
         for (int i = 0; i < points.size(); i++) {
             ClickPoint p = points.get(i);
             pointDisplayList.add((i + 1) + ". (" + p.getX() + "," + p.getY() + ") 延迟:" + p.getDelayMs() + "ms");

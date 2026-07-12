@@ -112,35 +112,12 @@ public class AutoClickSettingsActivity extends AppCompatActivity {
     }
 
     private void loadSettings() {
-        int indicatorSize = prefs.getInt("indicator_size", 80);
-        sbIndicatorSize.setProgress(indicatorSize);
-        tvIndicatorSizeVal.setText(indicatorSize + "px");
-        etIndicatorSize.setText(String.valueOf(indicatorSize));
-
-        int clickInterval = prefs.getInt("click_interval", 50);
-        sbClickInterval.setProgress(clickInterval);
-        tvClickIntervalVal.setText(clickInterval + "ms");
-        etClickInterval.setText(String.valueOf(clickInterval));
-
-        int clicksPerSecond = prefs.getInt("clicks_per_second", 20);
-        sbClicksPerSecond.setProgress(clicksPerSecond);
-        tvClicksPerSecondVal.setText(clicksPerSecond + "次/秒");
-        etClicksPerSecond.setText(String.valueOf(clicksPerSecond));
-
-        int touchDuration = prefs.getInt("touch_duration", 50);
-        sbTouchDuration.setProgress(touchDuration);
-        tvTouchDurationVal.setText(touchDuration + "ms");
-        etTouchDuration.setText(String.valueOf(touchDuration));
-
-        int randomOffset = prefs.getInt("random_offset", 5);
-        sbRandomOffset.setProgress(randomOffset);
-        tvRandomOffsetVal.setText(randomOffset + "px");
-        etRandomOffset.setText(String.valueOf(randomOffset));
-
-        int swipeDuration = prefs.getInt("swipe_duration", 300);
-        sbSwipeDuration.setProgress(swipeDuration);
-        tvSwipeDurationVal.setText(swipeDuration + "ms");
-        etSwipeDuration.setText(String.valueOf(swipeDuration));
+        applySetting(sbIndicatorSize, tvIndicatorSizeVal, etIndicatorSize, "indicator_size", 80, "px");
+        applySetting(sbClickInterval, tvClickIntervalVal, etClickInterval, "click_interval", 50, "ms");
+        applySetting(sbClicksPerSecond, tvClicksPerSecondVal, etClicksPerSecond, "clicks_per_second", 20, "次/秒");
+        applySetting(sbTouchDuration, tvTouchDurationVal, etTouchDuration, "touch_duration", 50, "ms");
+        applySetting(sbRandomOffset, tvRandomOffsetVal, etRandomOffset, "random_offset", 5, "px");
+        applySetting(sbSwipeDuration, tvSwipeDurationVal, etSwipeDuration, "swipe_duration", 300, "ms");
 
         int offsetX = prefs.getInt("manual_offset_x", 0);
         int offsetY = prefs.getInt("manual_offset_y", 0);
@@ -158,76 +135,21 @@ public class AutoClickSettingsActivity extends AppCompatActivity {
         swSkipAd.setChecked(true);
     }
 
+    private void applySetting(SeekBar sb, TextView valView, EditText editView, String key, int def, String unit) {
+        int v = prefs.getInt(key, def);
+        sb.setProgress(v);
+        valView.setText(v + unit);
+        editView.setText(String.valueOf(v));
+    }
+
     private void setupListeners() {
-        sbIndicatorSize.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                int value = Math.max(50, progress);
-                tvIndicatorSizeVal.setText(value + "px");
-                etIndicatorSize.setText(String.valueOf(value));
-                if (fromUser) {
-                    Intent intent = new Intent("com.shangban.gogogo.INDICATOR_SIZE_CHANGED");
-                    intent.putExtra("indicator_size", value);
-                    LocalBroadcastManager.getInstance(getApplicationContext()).sendBroadcast(intent);
-                }
-            }
-            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
-        });
-
-        sbClickInterval.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                int value = Math.max(1, progress);
-                tvClickIntervalVal.setText(value + "ms");
-                etClickInterval.setText(String.valueOf(value));
-            }
-            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
-        });
-
-        sbClicksPerSecond.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                int value = Math.max(1, progress);
-                tvClicksPerSecondVal.setText(value + "次/秒");
-                etClicksPerSecond.setText(String.valueOf(value));
-            }
-            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
-        });
-
-        sbTouchDuration.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                int value = Math.max(10, progress);
-                tvTouchDurationVal.setText(value + "ms");
-                etTouchDuration.setText(String.valueOf(value));
-            }
-            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
-        });
-
-        sbRandomOffset.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                tvRandomOffsetVal.setText(progress + "px");
-                etRandomOffset.setText(String.valueOf(progress));
-            }
-            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
-        });
-
-        sbSwipeDuration.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                int value = Math.max(50, progress);
-                tvSwipeDurationVal.setText(value + "ms");
-                etSwipeDuration.setText(String.valueOf(value));
-            }
-            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
-        });
+        sbIndicatorSize.setOnSeekBarChangeListener(makeSeekListener(tvIndicatorSizeVal, etIndicatorSize, "px", 50,
+                "com.shangban.gogogo.INDICATOR_SIZE_CHANGED", "indicator_size"));
+        sbClickInterval.setOnSeekBarChangeListener(makeSeekListener(tvClickIntervalVal, etClickInterval, "ms", 1, null, null));
+        sbClicksPerSecond.setOnSeekBarChangeListener(makeSeekListener(tvClicksPerSecondVal, etClicksPerSecond, "次/秒", 1, null, null));
+        sbTouchDuration.setOnSeekBarChangeListener(makeSeekListener(tvTouchDurationVal, etTouchDuration, "ms", 10, null, null));
+        sbRandomOffset.setOnSeekBarChangeListener(makeSeekListener(tvRandomOffsetVal, etRandomOffset, "px", 0, null, null));
+        sbSwipeDuration.setOnSeekBarChangeListener(makeSeekListener(tvSwipeDurationVal, etSwipeDuration, "ms", 50, null, null));
 
         sbOffsetX.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
@@ -250,6 +172,25 @@ public class AutoClickSettingsActivity extends AppCompatActivity {
             @Override public void onStartTrackingTouch(SeekBar seekBar) {}
             @Override public void onStopTrackingTouch(SeekBar seekBar) {}
         });
+    }
+
+    private SeekBar.OnSeekBarChangeListener makeSeekListener(TextView valView, EditText editView,
+            String unit, int minValue, String broadcastAction, String broadcastExtra) {
+        return new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                int value = Math.max(minValue, progress);
+                valView.setText(value + unit);
+                editView.setText(String.valueOf(value));
+                if (broadcastAction != null && broadcastExtra != null) {
+                    Intent intent = new Intent(broadcastAction);
+                    intent.putExtra(broadcastExtra, value);
+                    LocalBroadcastManager.getInstance(getApplicationContext()).sendBroadcast(intent);
+                }
+            }
+            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
+            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
+        };
     }
 
     private void saveSettings() {
