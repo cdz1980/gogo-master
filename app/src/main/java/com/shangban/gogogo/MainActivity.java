@@ -6,14 +6,6 @@ import android.Manifest;
 import android.content.ActivityNotFoundException;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-
-import android.graphics.Canvas;
-import android.graphics.Color;
-
-
-import android.graphics.Matrix;
-import android.graphics.Paint;
 
 
 
@@ -146,8 +138,6 @@ import okhttp3.ResponseBody;
 public class MainActivity extends BaseActivity {
     private static final int LINE_COLOR = 0xFFFFFFFF;
     private EditText etSearch;
-    private Paint addressPaint;
-    private Paint namePaint;
 
     private String address = "东城印象C区";
     private String city = "成都市";
@@ -243,12 +233,6 @@ public class MainActivity extends BaseActivity {
             @Override
             public void afterTextChanged(Editable s) {}
         });
-// 初始化Paint对象
-        addressPaint = createBasePaint();
-        addressPaint.setTextSize(42f);
-
-        namePaint = createBasePaint();
-        namePaint.setTextSize(55f);
         Toolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
 
@@ -660,44 +644,19 @@ public class MainActivity extends BaseActivity {
                 ? "东城印象C区 · 成都市"
                 : (address + " · " + city);
     }
-    // 新增文件名生成方法（带计数器）
-    private String generateUniqueFileName(String baseName, String extension) {
-        String name = baseName;
-        int counter = 1;
-        while (new File(getExternalFilesDir(Environment.DIRECTORY_PICTURES),
-                name + "_copy." + extension).exists()) {
-            name = baseName + "_copy(" + counter + ")";
-            counter++;
-        }
-        return name + "_copy." + extension;
-    }
 
 
 
 
 
-    // ==================== 工具方法 ====================
-    private float calculateTextHeight(Paint paint) {
-        Paint.FontMetrics fm = paint.getFontMetrics();
-        return fm.descent - fm.ascent;
-    }
-
-    private float calculateTextBaseline(Paint paint) {
-        Paint.FontMetrics fm = paint.getFontMetrics();
-        return -fm.ascent; // 获取基线偏移量
-    }
 
 
 
 
 
-    private Paint createBasePaint() {
-        Paint paint = new Paint();
-        paint.setAntiAlias(true);
-        paint.setColor(Color.WHITE);
-        paint.setShadowLayer(0f, 0f, 0f, 0);
-        return paint;
-    }
+
+
+
 
 
     // 获取图片真实路径的辅助方法
@@ -732,7 +691,6 @@ public class MainActivity extends BaseActivity {
         View navHeaderView = mNavigationView.getHeaderView(0);
 
         TextView mUserName = navHeaderView.findViewById(R.id.user_name);
-//        TextView mUserLimitInfo = navHeaderView.findViewById(R.id.user_limit);
         ImageView mUserIcon = navHeaderView.findViewById(R.id.user_icon);
 
         if (sharedPreferences.getString("setting_reg_code", null) != null) {
@@ -897,8 +855,6 @@ public class MainActivity extends BaseActivity {
                 mMarkLatLngMap = point;
                 markMap();
                 mGeoCoder.reverseGeoCode(new ReverseGeoCodeOption().location(point));
-                //百度坐标系转wgs坐标系
-
             }
             /**
              * 单击地图中的POI点
@@ -907,8 +863,6 @@ public class MainActivity extends BaseActivity {
             public void onMapPoiClick(MapPoi poi) {
                 mMarkLatLngMap = poi.getPosition();
                 markMap();
-                //百度坐标系转wgs坐标系
-
             }
         });
         mBaiduMap.setOnMapLongClickListener(new BaiduMap.OnMapLongClickListener() {
@@ -920,8 +874,6 @@ public class MainActivity extends BaseActivity {
                 mMarkLatLngMap = point;
                 markMap();
                 mGeoCoder.reverseGeoCode(new ReverseGeoCodeOption().location(point));
-                //百度坐标系转wgs坐标系
-                 //transformCoordinate(String.valueOf(point.longitude), String.valueOf(point.latitude));
             }
         });
         mBaiduMap.setOnMapDoubleClickListener(new BaiduMap.OnMapDoubleClickListener() {
