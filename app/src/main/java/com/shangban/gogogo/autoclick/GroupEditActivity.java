@@ -291,7 +291,7 @@ public class GroupEditActivity extends AppCompatActivity {
         coordReceiver = new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {
-                if ("com.shangban.gogogo.RECORD_COORD".equals(intent.getAction())) {
+                if (AutoClickConstants.ACTION_RECORD_COORD.equals(intent.getAction())) {
                     int x = intent.getIntExtra("x", 0);
                     int y = intent.getIntExtra("y", 0);
                     int defaultDelay;
@@ -307,7 +307,7 @@ public class GroupEditActivity extends AppCompatActivity {
                 }
             }
         };
-        IntentFilter filter = new IntentFilter("com.shangban.gogogo.RECORD_COORD");
+        IntentFilter filter = new IntentFilter(AutoClickConstants.ACTION_RECORD_COORD);
         registerReceiver(coordReceiver, filter);
     }
 
@@ -356,7 +356,7 @@ public class GroupEditActivity extends AppCompatActivity {
             groupManager.addGroup(group);
         }
 
-        Intent intent = new Intent("com.shangban.gogogo.GROUPS_UPDATED");
+        Intent intent = new Intent(AutoClickConstants.ACTION_GROUPS_UPDATED);
         sendBroadcast(intent);
 
         Toast.makeText(this, "保存成功", Toast.LENGTH_SHORT).show();

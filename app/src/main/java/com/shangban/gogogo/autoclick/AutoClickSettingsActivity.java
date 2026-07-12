@@ -145,7 +145,7 @@ public class AutoClickSettingsActivity extends AppCompatActivity {
 
     private void setupListeners() {
         sbIndicatorSize.setOnSeekBarChangeListener(makeSeekListener(tvIndicatorSizeVal, etIndicatorSize, "px", 50,
-                "com.shangban.gogogo.INDICATOR_SIZE_CHANGED", "indicator_size"));
+                AutoClickConstants.ACTION_INDICATOR_SIZE_CHANGED, "indicator_size"));
         sbClickInterval.setOnSeekBarChangeListener(makeSeekListener(tvClickIntervalVal, etClickInterval, "ms", 1, null, null));
         sbClicksPerSecond.setOnSeekBarChangeListener(makeSeekListener(tvClicksPerSecondVal, etClicksPerSecond, "次/秒", 1, null, null));
         sbTouchDuration.setOnSeekBarChangeListener(makeSeekListener(tvTouchDurationVal, etTouchDuration, "ms", 10, null, null));
@@ -227,13 +227,13 @@ public class AutoClickSettingsActivity extends AppCompatActivity {
                     .apply();
 
             // 跳过广告不保存到缓存的设置（每次启动默认开），通过广播实时通知服务
-            Intent skipIntent = new Intent("com.shangban.gogogo.SKIP_AD_TOGGLE");
+            Intent skipIntent = new Intent(AutoClickConstants.ACTION_SKIP_AD_TOGGLE);
             skipIntent.putExtra("skip_ad_enabled", swSkipAd.isChecked());
             sendBroadcast(skipIntent);
 
             sequenceManager.setExecuteCount(executeCount);
 
-            Intent intent = new Intent("com.shangban.gogogo.SETTINGS_CHANGED");
+            Intent intent = new Intent(AutoClickConstants.ACTION_SETTINGS_CHANGED);
             LocalBroadcastManager.getInstance(this).sendBroadcast(intent);
 
             Toast.makeText(this, "设置已保存", Toast.LENGTH_SHORT).show();

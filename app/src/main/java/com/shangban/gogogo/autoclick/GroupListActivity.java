@@ -89,7 +89,7 @@ public class GroupListActivity extends AppCompatActivity {
                 return;
             }
 
-            Intent intent = new Intent("com.shangban.gogogo.START_GROUP_LOOP");
+            Intent intent = new Intent(AutoClickConstants.ACTION_START_GROUP_LOOP);
             intent.putExtra("group_index", groupManager.getCurrentGroupIndex());
             sendBroadcast(intent);
 
@@ -161,7 +161,7 @@ public class GroupListActivity extends AppCompatActivity {
 
     // 广播组列表已更新（收敛 loadGroups 与列表点击两处重复发送）
     private void notifyGroupsUpdated() {
-        sendBroadcast(new Intent("com.shangban.gogogo.GROUPS_UPDATED"));
+        sendBroadcast(new Intent(AutoClickConstants.ACTION_GROUPS_UPDATED));
     }
 
     private void showDeleteConfirmDialog(int position) {

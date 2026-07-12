@@ -144,7 +144,7 @@ public class AutoClickService extends AccessibilityService {
         settingsReceiver = new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {
-                if ("com.shangban.gogogo.SETTINGS_CHANGED".equals(intent.getAction())) {
+                if (AutoClickConstants.ACTION_SETTINGS_CHANGED.equals(intent.getAction())) {
                     loadSettings();
                     updateStatusDisplay();
                     rebuildIndicator();
@@ -152,7 +152,7 @@ public class AutoClickService extends AccessibilityService {
                 }
             }
         };
-        IntentFilter filter = new IntentFilter("com.shangban.gogogo.SETTINGS_CHANGED");
+        IntentFilter filter = new IntentFilter(AutoClickConstants.ACTION_SETTINGS_CHANGED);
         LocalBroadcastManager.getInstance(this).registerReceiver(settingsReceiver, filter);
     }
 
@@ -160,7 +160,7 @@ public class AutoClickService extends AccessibilityService {
         sizeChangeReceiver = new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {
-                if ("com.shangban.gogogo.INDICATOR_SIZE_CHANGED".equals(intent.getAction())) {
+                if (AutoClickConstants.ACTION_INDICATOR_SIZE_CHANGED.equals(intent.getAction())) {
                     int newSize = intent.getIntExtra("indicator_size", indicatorSize);
                     if (newSize != indicatorSize && newSize >= 50 && newSize <= 150) {
                         indicatorSize = newSize;
@@ -169,7 +169,7 @@ public class AutoClickService extends AccessibilityService {
                 }
             }
         };
-        IntentFilter filter = new IntentFilter("com.shangban.gogogo.INDICATOR_SIZE_CHANGED");
+        IntentFilter filter = new IntentFilter(AutoClickConstants.ACTION_INDICATOR_SIZE_CHANGED);
         LocalBroadcastManager.getInstance(this).registerReceiver(sizeChangeReceiver, filter);
     }
 
@@ -178,20 +178,20 @@ public class AutoClickService extends AccessibilityService {
             @Override
             public void onReceive(Context context, Intent intent) {
                 String action = intent.getAction();
-                if ("com.shangban.gogogo.START_GROUP_LOOP".equals(action)) {
+                if (AutoClickConstants.ACTION_START_GROUP_LOOP.equals(action)) {
                     int groupIndex = intent.getIntExtra("group_index", -1);
                     if (groupIndex >= 0) {
                         startGroupLoop(groupIndex);
                     }
-                } else if ("com.shangban.gogogo.GROUPS_UPDATED".equals(action)) {
+                } else if (AutoClickConstants.ACTION_GROUPS_UPDATED.equals(action)) {
                     groupManager.reload();
                     updateGroupSpinner();
                 }
             }
         };
         IntentFilter filter = new IntentFilter();
-        filter.addAction("com.shangban.gogogo.START_GROUP_LOOP");
-        filter.addAction("com.shangban.gogogo.GROUPS_UPDATED");
+        filter.addAction(AutoClickConstants.ACTION_START_GROUP_LOOP);
+        filter.addAction(AutoClickConstants.ACTION_GROUPS_UPDATED);
         registerReceiver(groupReceiver, filter);
     }
 
@@ -568,7 +568,7 @@ public class AutoClickService extends AccessibilityService {
             groupManager.addGroup(group);
             updateGroupSpinner();
 
-            Intent intent = new Intent("com.shangban.gogogo.GROUPS_UPDATED");
+            Intent intent = new Intent(AutoClickConstants.ACTION_GROUPS_UPDATED);
             sendBroadcast(intent);
 
             Toast.makeText(this, "组 \"" + name + "\" 已保存，共 " + recordingPoints.size() + " 个坐标点", Toast.LENGTH_LONG).show();
@@ -1200,7 +1200,7 @@ public class AutoClickService extends AccessibilityService {
             }
         };
         registerReceiver(skipToggleReceiver,
-                new IntentFilter("com.shangban.gogogo.SKIP_AD_TOGGLE"));
+                new IntentFilter(AutoClickConstants.ACTION_SKIP_AD_TOGGLE));
     }
 
     public static AutoClickService getInstance() {
