@@ -531,6 +531,16 @@ public class ServiceGo extends Service {
         mPrevTimeNanos = nowNanos;
     }
 
+    // 统一设置 Location 的公共字段（方向/经纬度/时间/速度/时间戳），消除四路 setLocation 的重复
+    private void applyCommonLocationFields(Location loc, double lat, double lng) {
+        loc.setBearing(mCurBea);                          // 方向（度）
+        loc.setLatitude(lat);                             // 纬度（度）
+        loc.setLongitude(lng);                            // 经度（度）
+        loc.setTime(System.currentTimeMillis());         // 本地时间
+        loc.setSpeed((float) mSpeed);
+        loc.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos());
+    }
+
     private void setLocationGPS() {
         try {
             // 添加微小随机抖动（1~3米），模拟真实GPS天然波动
@@ -544,12 +554,7 @@ public class ServiceGo extends Service {
             Location loc = new Location(LocationManager.GPS_PROVIDER);
             loc.setAccuracy(3.0f + mRandom.nextFloat() * 5.0f);         // 精度 3~8 米
             loc.setAltitude(mCurAlt + (mRandom.nextDouble() - 0.5) * 2); // 高度微小抖动±1米
-            loc.setBearing(mCurBea);                                      // 方向（度）
-            loc.setLatitude(mCurLat + jitterLat);                         // 纬度（度）
-            loc.setLongitude(mCurLng + jitterLng);                        // 经度（度）
-            loc.setTime(System.currentTimeMillis());                     // 本地时间
-            loc.setSpeed((float) mSpeed);
-            loc.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos());
+            applyCommonLocationFields(loc, mCurLat + jitterLat, mCurLng + jitterLng);
             // API 26+ 添加速度/方向精度，使定位更真实
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 try { loc.setSpeedAccuracyMetersPerSecond(0.5f + mRandom.nextFloat()); } catch (Exception ignored) {}
@@ -598,12 +603,7 @@ public class ServiceGo extends Service {
             Location loc = new Location(LocationManager.NETWORK_PROVIDER);
             loc.setAccuracy(20.0f + mRandom.nextFloat() * 30.0f);  // Network 精度较低 20~50米
             loc.setAltitude(mCurAlt + (mRandom.nextDouble() - 0.5) * 5);
-            loc.setBearing(mCurBea);                                   // 方向（度）
-            loc.setLatitude(mCurLat + jitterLat);                      // 纬度（度）
-            loc.setLongitude(mCurLng + jitterLng);                     // 经度（度）
-            loc.setTime(System.currentTimeMillis());                   // 本地时间
-            loc.setSpeed((float) mSpeed);
-            loc.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos());
+            applyCommonLocationFields(loc, mCurLat + jitterLat, mCurLng + jitterLng);
 
             mLocManager.setTestProviderLocation(LocationManager.NETWORK_PROVIDER, loc);
         } catch (Exception e) {
@@ -626,12 +626,7 @@ public class ServiceGo extends Service {
             Location loc = new Location(LocationManager.PASSIVE_PROVIDER);
             loc.setAccuracy(Criteria.ACCURACY_FINE);
             loc.setAltitude(mCurAlt);
-            loc.setBearing(mCurBea);
-            loc.setLatitude(mCurLat);
-            loc.setLongitude(mCurLng);
-            loc.setTime(System.currentTimeMillis());
-            loc.setSpeed((float) mSpeed);
-            loc.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos());
+            applyCommonLocationFields(loc, mCurLat, mCurLng);
 
             mLocManager.setTestProviderLocation(LocationManager.PASSIVE_PROVIDER, loc);
         } catch (Exception e) {
@@ -654,12 +649,7 @@ public class ServiceGo extends Service {
             Location loc = new Location(LocationManager.FUSED_PROVIDER);
             loc.setAccuracy(5.0f + mRandom.nextFloat() * 10.0f);
             loc.setAltitude(mCurAlt + (mRandom.nextDouble() - 0.5) * 2);
-            loc.setBearing(mCurBea);
-            loc.setLatitude(mCurLat);
-            loc.setLongitude(mCurLng);
-            loc.setTime(System.currentTimeMillis());
-            loc.setSpeed((float) mSpeed);
-            loc.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos());
+            applyCommonLocationFields(loc, mCurLat, mCurLng);
             Bundle bundle = new Bundle();
             bundle.putInt("satellites", mSatCount);
             loc.setExtras(bundle);

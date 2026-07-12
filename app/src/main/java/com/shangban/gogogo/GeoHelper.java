@@ -48,11 +48,7 @@ public class GeoHelper {
         HashMap<String, GeoInfo> map = new HashMap<>();
         if (results != null) {
             for (JsonObject obj : results) {
-                GeoInfo info = new GeoInfo();
-                info.country = safeGet(obj, "country");
-                info.countryCode = safeGet(obj, "countryCode");
-                info.regionName = safeGet(obj, "regionName");
-                info.city = safeGet(obj, "city");
+                GeoInfo info = parseGeoInfo(obj);
                 String q = safeGet(obj, "query");
                 if (q != null) map.put(q, info);
             }
@@ -77,6 +73,11 @@ public class GeoHelper {
         JsonObject obj = new Gson().fromJson(json, JsonObject.class);
         if (obj == null) return null;
 
+        return parseGeoInfo(obj);
+    }
+
+    // 从 JsonObject 解析 GeoInfo（消除 batchQuery 与 singleQuery 的重复字段提取）
+    private static GeoInfo parseGeoInfo(JsonObject obj) {
         GeoInfo info = new GeoInfo();
         info.country = safeGet(obj, "country");
         info.countryCode = safeGet(obj, "countryCode");

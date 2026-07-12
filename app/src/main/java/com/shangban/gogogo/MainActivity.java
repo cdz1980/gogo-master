@@ -1195,12 +1195,17 @@ public class MainActivity extends BaseActivity {
         });
     }
 
+    // 在地图上绘制标记（清除旧标记后叠加），供 markMap 与 showLocation 复用
+    private static void drawMarker(LatLng point) {
+        MarkerOptions ooA = new MarkerOptions().position(point).icon(mMapIndicator);
+        mBaiduMap.clear();
+        mBaiduMap.addOverlay(ooA);
+    }
+
     //标定选择的位置
     private void markMap() {
         if (mMarkLatLngMap != null) {
-            MarkerOptions ooA = new MarkerOptions().position(mMarkLatLngMap).icon(mMapIndicator);
-            mBaiduMap.clear();
-            mBaiduMap.addOverlay(ooA);
+            drawMarker(mMarkLatLngMap);
         }
     }
 
@@ -1241,9 +1246,7 @@ public class MainActivity extends BaseActivity {
             if (!bd09Longitude.isEmpty() && !bd09Latitude.isEmpty()) {
                 mMarkName = name;
                 mMarkLatLngMap = new LatLng(Double.parseDouble(bd09Latitude), Double.parseDouble(bd09Longitude));
-                MarkerOptions ooA = new MarkerOptions().position(mMarkLatLngMap).icon(mMapIndicator);
-                mBaiduMap.clear();
-                mBaiduMap.addOverlay(ooA);
+                drawMarker(mMarkLatLngMap);
                 MapStatusUpdate mapstatusupdate = MapStatusUpdateFactory.newLatLng(mMarkLatLngMap);
                 mBaiduMap.setMapStatus(mapstatusupdate);
             }
