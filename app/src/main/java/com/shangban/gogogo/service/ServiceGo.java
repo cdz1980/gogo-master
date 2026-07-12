@@ -53,6 +53,11 @@ public class ServiceGo extends Service {
     private double mCurAlt = DEFAULT_ALT;
     private float mCurBea = DEFAULT_BEA;
     private double mSpeed = 1.2;        /* 默认的速度，单位 m/s */
+    private double mPrevLat = Double.NaN;  // 上一帧纬度（运动学反算基准）
+    private double mPrevLng = Double.NaN;  // 上一帧经度
+    private long mPrevTimeNanos = 0;       // 上一帧时间戳（elapsedRealtimeNanos）
+    private static final double STILL_DISTANCE_THRESHOLD = 1.0;   // 位移小于1米视为静止
+    private static final double TELEPORT_SPEED_THRESHOLD = 300.0; // 速度超300m/s视为传送
     private static final int HANDLER_MSG_ID = 0;
     private static final String SERVICE_GO_HANDLER_NAME = "ServiceGoLocation";
     private LocationManager mLocManager;
@@ -225,6 +230,7 @@ public class ServiceGo extends Service {
                     }
 
                     if (!isStop) {
+                        updateKinematics();   // 先按帧间位移反算 speed/bearing，保证物理一致性
                         setLocationNetwork();
                         setLocationGPS();
                         setLocationPassive();
@@ -451,23 +457,78 @@ public class ServiceGo extends Service {
         }
     }
 
-    // 通过反射强行抹掉 Location 的模拟标记，让 isFromMockProvider() 返回 false
-    // Color OS 自身已有处理，此方法作为后备增强
+    // 通过反射强行抹掉 Location 的模拟标记，同时覆盖 isFromMockProvider() 与 API 31+ 的 isMock()
+    // 多路径尝试，尽量兼容各版本/各 ROM
     private void bypassMockProviderFlag(Location loc) {
+        // 路径1：Android 6~12 常用布尔字段 mMock
         try {
-            // Android 6~12 常用字段名
             Field mockField = Location.class.getDeclaredField("mMock");
             mockField.setAccessible(true);
             mockField.set(loc, false);
         } catch (Exception ignored) {
         }
+        // 路径2：部分版本布尔字段 mIsFromMockProvider
         try {
-            // Android 13+ 可能的字段名
             Field mockField = Location.class.getDeclaredField("mIsFromMockProvider");
             mockField.setAccessible(true);
             mockField.set(loc, false);
         } catch (Exception ignored) {
         }
+        // 路径3：Android 12+ 隐藏方法 setMock(boolean)（isMock() 的底层写入口）
+        try {
+            java.lang.reflect.Method setMock = Location.class.getDeclaredMethod("setMock", boolean.class);
+            setMock.setAccessible(true);
+            setMock.invoke(loc, false);
+        } catch (Exception ignored) {
+        }
+        // 路径4：Android 12+ 位掩码 mFieldsMask 中的 mock 位（HAS_MOCK_PROVIDER_MASK = 1<<10）
+        try {
+            Field maskField = Location.class.getDeclaredField("mFieldsMask");
+            maskField.setAccessible(true);
+            int mask = maskField.getInt(loc);
+            mask &= ~(1 << 10);
+            maskField.setInt(loc, mask);
+        } catch (Exception ignored) {
+        }
+    }
+
+    // 依据上一帧到当前帧的实际位移反算 speed/bearing，保证物理一致性：
+    // 静止→speed 归零；传送（瞬移超阈值）→按到达后静止处理；正常移动→真实速度与方向
+    private void updateKinematics() {
+        long nowNanos = SystemClock.elapsedRealtimeNanos();
+        if (Double.isNaN(mPrevLat) || Double.isNaN(mPrevLng) || mPrevTimeNanos == 0) {
+            // 首帧：仅记录基准，视为静止
+            mSpeed = 0.0;
+            mPrevLat = mCurLat;
+            mPrevLng = mCurLng;
+            mPrevTimeNanos = nowNanos;
+            return;
+        }
+
+        double dLatM = (mCurLat - mPrevLat) * 110574.0;
+        double dLngM = (mCurLng - mPrevLng) * 111320.0 * Math.cos(Math.abs(mCurLat) * Math.PI / 180.0);
+        double distance = Math.sqrt(dLatM * dLatM + dLngM * dLngM);
+        double dtSec = (nowNanos - mPrevTimeNanos) / 1_000_000_000.0;
+
+        if (dtSec <= 0) {
+            mSpeed = 0.0;
+        } else {
+            double v = distance / dtSec;
+            if (distance < STILL_DISTANCE_THRESHOLD || v > TELEPORT_SPEED_THRESHOLD) {
+                // 静止或传送落地：按静止处理，方向保持不变
+                mSpeed = 0.0;
+            } else {
+                mSpeed = v;
+                // 仅在确有移动时更新方向（0°=正北，顺时针）
+                double bearing = Math.toDegrees(Math.atan2(dLngM, dLatM));
+                if (bearing < 0) bearing += 360.0;
+                mCurBea = (float) bearing;
+            }
+        }
+
+        mPrevLat = mCurLat;
+        mPrevLng = mCurLng;
+        mPrevTimeNanos = nowNanos;
     }
 
     private void setLocationGPS() {

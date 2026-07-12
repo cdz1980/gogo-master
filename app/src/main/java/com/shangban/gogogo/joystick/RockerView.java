@@ -93,12 +93,17 @@ public class RockerView extends View {
             viewCenterY = (float)size / 2;
             outerCircleRadius = size / 2;
             innerCircleRadius = size / 5;
-            dstRect = new Rect(
-                    (int) (innerCenterX - mRockerBitmap.getWidth()),
-                    (int) (innerCenterY - mRockerBitmap.getHeight()),
-                    (int) (innerCenterX + mRockerBitmap.getWidth()),
-                    (int) (innerCenterY + mRockerBitmap.getHeight()));
+            updateDstRect();
         }
+    }
+
+    // 依据内圆中心与摇杆位图尺寸刷新绘制目标矩形
+    private void updateDstRect() {
+        dstRect = new Rect(
+                (int) (innerCenterX - mRockerBitmap.getWidth()),
+                (int) (innerCenterY - mRockerBitmap.getHeight()),
+                (int) (innerCenterX + mRockerBitmap.getWidth()),
+                (int) (innerCenterY + mRockerBitmap.getHeight()));
     }
 
     @Override
@@ -169,11 +174,7 @@ public class RockerView extends View {
             innerCenterY = (y-viewCenterY)*innerDistance/distance + viewCenterY;
         }
 
-        dstRect = new Rect(
-                (int) (innerCenterX - mRockerBitmap.getWidth()),
-                (int) (innerCenterY - mRockerBitmap.getHeight()),
-                (int) (innerCenterX + mRockerBitmap.getWidth()),
-                (int) (innerCenterY + mRockerBitmap.getHeight()));
+        updateDstRect();
 
         invalidate();
         double angle = Math.toDegrees(Math.atan2((innerCenterX - viewCenterX), (innerCenterY-viewCenterY))) - 90;
@@ -223,11 +224,7 @@ public class RockerView extends View {
         }
         mRockerBitmap = scaleBitmap(bitmap);
 
-        dstRect = new Rect(
-                (int) (innerCenterX - mRockerBitmap.getWidth()),
-                (int) (innerCenterY - mRockerBitmap.getHeight()),
-                (int) (innerCenterX + mRockerBitmap.getWidth()),
-                (int) (innerCenterY + mRockerBitmap.getHeight()));
+        updateDstRect();
     }
 
     public void setListener(RockerViewClickListener mListener) {
