@@ -17,6 +17,9 @@ import java.util.List;
  */
 public class GeoHelper {
 
+    private static final String IP_API_BASE = "https://ip-api.com/";
+    private static final String IP_API_FIELDS = "query,country,countryCode,regionName,city";
+
     public static class GeoInfo {
         public String country, countryCode, regionName, city;
     }
@@ -26,7 +29,7 @@ public class GeoHelper {
         Gson gson = new Gson();
         String jsonInput = gson.toJson(ipList);
 
-        URL url = new URL("https://ip-api.com/batch?fields=query,country,countryCode,regionName,city");
+        URL url = new URL(IP_API_BASE + "batch?fields=" + IP_API_FIELDS);
         HttpURLConnection conn = (HttpURLConnection) url.openConnection();
         conn.setRequestMethod("POST");
         conn.setRequestProperty("Content-Type", "application/json");
@@ -58,7 +61,7 @@ public class GeoHelper {
 
     /** 单个 IP 查询（兜底用） */
     public static GeoInfo singleQuery(String ip) throws Exception {
-        URL url = new URL("https://ip-api.com/json/" + ip + "?fields=query,country,countryCode,regionName,city");
+        URL url = new URL(IP_API_BASE + "json/" + ip + "?fields=" + IP_API_FIELDS);
         HttpURLConnection conn = (HttpURLConnection) url.openConnection();
         conn.setConnectTimeout(5000);
         conn.setReadTimeout(5000);

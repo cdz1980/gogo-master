@@ -75,7 +75,7 @@ import com.baidu.location.BDAbstractLocationListener;
 import com.baidu.location.BDLocation;
 import com.baidu.location.LocationClient;
 import com.baidu.location.LocationClientOption;
-import com.baidu.location.Poi;
+
 import com.baidu.mapapi.map.BaiduMap;
 import com.baidu.mapapi.map.BitmapDescriptor;
 import com.baidu.mapapi.map.BitmapDescriptorFactory;
@@ -136,7 +136,7 @@ import okhttp3.ResponseBody;
 
 
 public class MainActivity extends BaseActivity {
-    private static final int LINE_COLOR = 0xFFFFFFFF;
+
     private EditText etSearch;
 
     private String address = "东城印象C区";

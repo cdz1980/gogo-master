@@ -26,6 +26,7 @@ public class LocationController {
     private ServiceGo.ServiceGoBinder mServiceBinder;
     private final ServiceConnection mConnection;
     private final SharedPreferences prefs;
+    private static final String DEFAULT_ALTITUDE = "55.0";
 
     public interface Callback {
         void onStart();
@@ -97,7 +98,7 @@ public class LocationController {
                 double[] latLng = MapUtils.bd2wgs(
                         MainActivity.mMarkLatLngMap.longitude,
                         MainActivity.mMarkLatLngMap.latitude);
-                double alt = Double.parseDouble(prefs.getString("setting_altitude", "55.0"));
+                double alt = Double.parseDouble(prefs.getString("setting_altitude", DEFAULT_ALTITUDE));
                 if (MainActivity.sLocationLocked) {
                     latLng[0] = MainActivity.LOCKED_LONGITUDE;
                     latLng[1] = MainActivity.LOCKED_LATITUDE;
@@ -152,7 +153,7 @@ public class LocationController {
         }
         intent.putExtra("LNG_VALUE", latLng[0]);
         intent.putExtra("LAT_VALUE", latLng[1]);
-        double alt = Double.parseDouble(prefs.getString("setting_altitude", "55.0"));
+        double alt = Double.parseDouble(prefs.getString("setting_altitude", DEFAULT_ALTITUDE));
         intent.putExtra("ALT_VALUE", alt);
 
         activity.startForegroundService(intent);
