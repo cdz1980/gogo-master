@@ -3,6 +3,7 @@ package com.shangban.gogogo;
 import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.os.Handler;
@@ -94,8 +95,9 @@ public class ProxyManagerActivity extends AppCompatActivity {
         loadData();
         applyFilter();
 
-        String lastHost = mPrefs.getString(KEY_LAST_HOST, "");
-        String lastPort = mPrefs.getString(KEY_LAST_PORT, "8080");
+        String[] lastProxy = readLastProxy();
+        String lastHost = lastProxy[0];
+        String lastPort = lastProxy[1];
         if (!lastHost.isEmpty()) {
             etHost.setText(lastHost);
             etPort.setText(lastPort);
@@ -121,11 +123,11 @@ public class ProxyManagerActivity extends AppCompatActivity {
         mAdapter = new ProxyAdapter();
         lvProxyList.setAdapter(mAdapter);
 
-        findViewById(R.id.btn_add_manual).setOnClickListener(v -> addManualProxy());
-        findViewById(R.id.btn_fetch_proxies).setOnClickListener(v -> startAutoFetch());
-        findViewById(R.id.btn_test_new_failed).setOnClickListener(v -> testNewAndFailed());
-        findViewById(R.id.btn_test_all).setOnClickListener(v -> testAllProxies());
-        findViewById(R.id.btn_stop_test).setOnClickListener(v -> stopTesting());
+        bindClick(R.id.btn_add_manual, this::addManualProxy);
+        bindClick(R.id.btn_fetch_proxies, this::startAutoFetch);
+        bindClick(R.id.btn_test_new_failed, this::testNewAndFailed);
+        bindClick(R.id.btn_test_all, this::testAllProxies);
+        bindClick(R.id.btn_stop_test, this::stopTesting);
 
         btnFilterAll.setOnClickListener(v -> { mCurrentFilter = FilterMode.ALL; mFilterProvince = null; mFilterCity = null; updateFilterButtons(); applyFilter(); });
         btnFilterChina.setOnClickListener(v -> { mCurrentFilter = FilterMode.CHINA; mFilterProvince = null; mFilterCity = null; updateFilterButtons(); applyFilter(); });
@@ -231,25 +233,21 @@ public class ProxyManagerActivity extends AppCompatActivity {
         list.add(0, "全部中国");
         String[] items = list.toArray(new String[0]);
 
-        new AlertDialog.Builder(this)
-                .setTitle("选择省份")
-                .setItems(items, (d, which) -> {
-                    if (which == 0) {
-                        mCurrentFilter = FilterMode.CHINA;
-                        mFilterProvince = null;
-                        mFilterCity = null;
-                    } else {
-                        mCurrentFilter = FilterMode.PROVINCE_CITY;
-                        mFilterProvince = items[which];
-                        mFilterCity = null;
-                        showCityPicker(items[which]);
-                        return;
-                    }
-                    updateFilterButtons();
-                    applyFilter();
-                })
-                .setNegativeButton("取消", null)
-                .show();
+        showChoiceDialog("选择省份", items, (d, which) -> {
+            if (which == 0) {
+                mCurrentFilter = FilterMode.CHINA;
+                mFilterProvince = null;
+                mFilterCity = null;
+            } else {
+                mCurrentFilter = FilterMode.PROVINCE_CITY;
+                mFilterProvince = items[which];
+                mFilterCity = null;
+                showCityPicker(items[which]);
+                return;
+            }
+            updateFilterButtons();
+            applyFilter();
+        });
     }
 
     private void showCityPicker(String province) {
@@ -269,16 +267,12 @@ public class ProxyManagerActivity extends AppCompatActivity {
         list.add(0, "全部 " + province);
         String[] items = list.toArray(new String[0]);
 
-        new AlertDialog.Builder(this)
-                .setTitle("选择城市")
-                .setItems(items, (d, which) -> {
-                    if (which == 0) mFilterCity = null;
-                    else mFilterCity = items[which];
-                    updateFilterButtons();
-                    applyFilter();
-                })
-                .setNegativeButton("取消", null)
-                .show();
+        showChoiceDialog("选择城市", items, (d, which) -> {
+            if (which == 0) mFilterCity = null;
+            else mFilterCity = items[which];
+            updateFilterButtons();
+            applyFilter();
+        });
     }
 
     // ==================== 获取代理（按源分批显示进度，使用 ProxyFetcher） ====================
@@ -320,12 +314,12 @@ public class ProxyManagerActivity extends AppCompatActivity {
                 if (slot <= 0) break;
                 if (!existing.contains(p)) {
                     String[] parts = p.split(":");
-                    try {
-                        ProxyEntry entry = new ProxyEntry(parts[0], Integer.parseInt(parts[1]));
+                    if (parts.length >= 2) {
+                        ProxyEntry entry = new ProxyEntry(parts[0], parsePortSafe(parts[1], 8080));
                         newEntries.add(entry);
                         mAllProxies.add(entry);
                         slot--;
-                    } catch (NumberFormatException ignored) {}
+                    }
                 }
             }
 
@@ -388,13 +382,7 @@ public class ProxyManagerActivity extends AppCompatActivity {
             }
 
             for (ProxyEntry e : batch) {
-                GeoHelper.GeoInfo info = geoMap.get(e.ip);
-                if (info != null) {
-                    e.country = info.country;
-                    e.countryCode = info.countryCode;
-                    e.province = info.regionName;
-                    e.city = info.city;
-                }
+                applyGeoInfo(e, geoMap.get(e.ip));
             }
 
             mHandler.post(() -> {
@@ -494,8 +482,7 @@ public class ProxyManagerActivity extends AppCompatActivity {
         String host = etHost.getText().toString().trim();
         String portStr = etPort.getText().toString().trim();
         if (host.isEmpty()) { Toast.makeText(this, "请输入 IP 地址", Toast.LENGTH_SHORT).show(); return; }
-        int port = 8080;
-        try { port = Integer.parseInt(portStr); } catch (NumberFormatException ignored) {}
+        int port = parsePortSafe(portStr, 8080);
         ProxyEntry entry = new ProxyEntry(host, port);
         if (!mAllProxies.contains(entry)) {
             mAllProxies.add(0, entry);
@@ -542,10 +529,7 @@ public class ProxyManagerActivity extends AppCompatActivity {
             try {
                 GeoHelper.GeoInfo info = singleQueryGeo(entry.ip);
                 if (info != null) {
-                    entry.country = info.country;
-                    entry.countryCode = info.countryCode;
-                    entry.province = info.regionName;
-                    entry.city = info.city;
+                    applyGeoInfo(entry, info);
                     mHandler.post(() -> {
                         saveData();
                         applyFilter();
@@ -584,8 +568,9 @@ public class ProxyManagerActivity extends AppCompatActivity {
         String host = etHost.getText().toString().trim();
         String portStr = etPort.getText().toString().trim();
         if (host.isEmpty()) {
-            host = mPrefs.getString(KEY_LAST_HOST, "");
-            portStr = mPrefs.getString(KEY_LAST_PORT, "8080");
+            String[] lastProxy = readLastProxy();
+            host = lastProxy[0];
+            portStr = lastProxy[1];
             if (host.isEmpty()) { Toast.makeText(this, "请先输入代理地址", Toast.LENGTH_SHORT).show(); return; }
         }
         final String finalHost = host;
@@ -594,7 +579,7 @@ public class ProxyManagerActivity extends AppCompatActivity {
             try {
                 Settings.Global.putString(getContentResolver(), Settings.Global.HTTP_PROXY, finalHost + ":" + finalPort);
                 mHandler.post(() -> {
-                    mPrefs.edit().putString(KEY_LAST_HOST, finalHost).putString(KEY_LAST_PORT, finalPort).apply();
+                    saveLastProxy(finalHost, finalPort);
                     tvStatus.setText("当前代理: " + finalHost + ":" + finalPort + "（已设置）");
                     Toast.makeText(this, "代理已设置", Toast.LENGTH_SHORT).show();
                 });
@@ -604,7 +589,7 @@ public class ProxyManagerActivity extends AppCompatActivity {
                             .setTitle("自动设置失败")
                             .setMessage("请在 WiFi 设置中手动填入：\n\n主机名: " + finalHost + "\n端口: " + finalPort)
                             .setPositiveButton("知道了", null).show();
-                    mPrefs.edit().putString(KEY_LAST_HOST, finalHost).putString(KEY_LAST_PORT, finalPort).apply();
+                    saveLastProxy(finalHost, finalPort);
                     tvStatus.setText("当前代理: " + finalHost + ":" + finalPort);
                 });
             }
@@ -620,13 +605,13 @@ public class ProxyManagerActivity extends AppCompatActivity {
             try {
                 Settings.Global.putString(getContentResolver(), Settings.Global.HTTP_PROXY, host + ":" + port);
                 mHandler.post(() -> {
-                    mPrefs.edit().putString(KEY_LAST_HOST, host).putString(KEY_LAST_PORT, port).apply();
+                    saveLastProxy(host, port);
                     tvStatus.setText("当前代理: " + host + ":" + port + "（已自动设置）");
                     Toast.makeText(this, "代理已自动设置完成！", Toast.LENGTH_LONG).show();
                 });
             } catch (Exception e) {
                 mHandler.post(() -> {
-                    mPrefs.edit().putString(KEY_LAST_HOST, host).putString(KEY_LAST_PORT, port).apply();
+                    saveLastProxy(host, port);
                     new AlertDialog.Builder(this)
                             .setTitle("需手动设置代理")
                             .setMessage("请在 WiFi 设置中填入：\n\n主机名: " + host + "\n端口: " + port)
@@ -644,7 +629,7 @@ public class ProxyManagerActivity extends AppCompatActivity {
         mFetchExecutor.execute(() -> {
             try { Settings.Global.putString(getContentResolver(), Settings.Global.HTTP_PROXY, ""); } catch (Exception ignored) {}
         });
-        mPrefs.edit().putString(KEY_LAST_HOST, "").putString(KEY_LAST_PORT, "").apply();
+        saveLastProxy("", "");
         tvStatus.setText("当前代理: 无");
         Toast.makeText(this, "代理已清除", Toast.LENGTH_SHORT).show();
     }
@@ -697,5 +682,40 @@ public class ProxyManagerActivity extends AppCompatActivity {
         mIsTesting = false;
         mTestExecutor.shutdownNow();
         mFetchExecutor.shutdownNow();
+    }
+
+    // ==================== 通用辅助（消除重复样板） ====================
+
+    private void bindClick(int resId, Runnable action) {
+        View v = findViewById(resId);
+        if (v != null) v.setOnClickListener(view -> action.run());
+    }
+
+    private int parsePortSafe(String portStr, int defaultPort) {
+        try { return Integer.parseInt(portStr); } catch (NumberFormatException e) { return defaultPort; }
+    }
+
+    private void saveLastProxy(String host, String port) {
+        mPrefs.edit().putString(KEY_LAST_HOST, host).putString(KEY_LAST_PORT, port).apply();
+    }
+
+    private String[] readLastProxy() {
+        return new String[]{ mPrefs.getString(KEY_LAST_HOST, ""), mPrefs.getString(KEY_LAST_PORT, "8080") };
+    }
+
+    private void applyGeoInfo(ProxyEntry e, GeoHelper.GeoInfo info) {
+        if (info == null) return;
+        e.country = info.country;
+        e.countryCode = info.countryCode;
+        e.province = info.regionName;
+        e.city = info.city;
+    }
+
+    private void showChoiceDialog(String title, String[] items, DialogInterface.OnClickListener onPick) {
+        new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setItems(items, onPick)
+                .setNegativeButton("取消", null)
+                .show();
     }
 }
