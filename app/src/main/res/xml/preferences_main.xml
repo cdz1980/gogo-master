@@ -86,32 +86,6 @@
     </PreferenceCategory>
 
     <PreferenceCategory
-        app:title="@string/setting_group_vpn"
-        app:iconSpaceReserved="false">
-
-        <EditTextPreference
-            app:key="proxy_host"
-            app:title="@string/setting_vpn_proxy_host"
-            app:defaultValue=""
-            app:summary=""
-            app:iconSpaceReserved="false"/>
-
-        <EditTextPreference
-            app:key="proxy_port"
-            app:title="@string/setting_vpn_proxy_port"
-            app:defaultValue="8080"
-            app:summary="8080"
-            app:iconSpaceReserved="false"/>
-
-        <Preference
-            app:key="proxy_start"
-            app:title="@string/setting_vpn_enable"
-            app:summary="@string/setting_vpn_enable_summary"
-            app:iconSpaceReserved="false"/>
-
-    </PreferenceCategory>
-
-    <PreferenceCategory
         app:title="@string/setting_group_about"
         app:iconSpaceReserved="false">
 

@@ -93,20 +93,12 @@ public class HistoryActivity extends BaseActivity {
             this.finish(); // back button
             return true;
         } else if (id ==  R.id.action_delete) {
-            new AlertDialog.Builder(HistoryActivity.this)
-                    .setTitle("警告")//这里是表头的内容
-                    .setMessage("确定要删除全部历史记录吗?")//这里是中间显示的具体信息
-                    .setPositiveButton("确定",
-                            (dialog, which) -> {
-                                if (deleteRecord(-1)) {
-                                    GoUtils.DisplayToast(this, getResources().getString(R.string.history_delete_ok));
-                                    updateRecordList();
-                                }
-                            })
-                    .setNegativeButton("取消",
-                            (dialog, which) -> {
-                            })
-                    .show();
+            confirmDelete("确定要删除全部历史记录吗?", () -> {
+                if (deleteRecord(-1)) {
+                    GoUtils.DisplayToast(this, getResources().getString(R.string.history_delete_ok));
+                    updateRecordList();
+                }
+            });
             return true;
         }
 
@@ -190,20 +182,24 @@ public class HistoryActivity extends BaseActivity {
         });
     }
 
+    // 统一的删除确认弹窗（收敛“删除全部”与“删除单项”两处重复 AlertDialog 样板）
+    private void confirmDelete(String message, Runnable onConfirm) {
+        new AlertDialog.Builder(this)
+                .setTitle("警告")
+                .setMessage(message)
+                .setPositiveButton("确定", (dialog, which) -> onConfirm.run())
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
     private void showDeleteDialog(String locID) {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle("警告");
-        builder.setMessage("确定要删除该项历史记录吗?");
-        builder.setPositiveButton("确定", (dialog, whichButton) -> {
+        confirmDelete("确定要删除该项历史记录吗?", () -> {
             boolean deleteRet = deleteRecord(Integer.parseInt(locID));
             if (deleteRet) {
                 GoUtils.DisplayToast(HistoryActivity.this, getResources().getString(R.string.history_delete_ok));
                 updateRecordList();
             }
         });
-        builder.setNegativeButton("取消", null);
-
-        builder.show();
     }
 
     private void showInputDialog(String locID, String name) {

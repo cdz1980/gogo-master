@@ -1,13 +1,8 @@
 package com.shangban.gogogo;
 
-import android.content.Intent;
-import android.net.VpnService;
 import android.os.Bundle;
 import android.text.InputType;
-import android.widget.Toast;
 
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.preference.EditTextPreference;
 import androidx.preference.ListPreference;
 import androidx.preference.Preference;
@@ -15,21 +10,11 @@ import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.SwitchPreferenceCompat;
 
 import com.elvishew.xlog.XLog;
-import com.shangban.gogogo.service.ProxyVpnService;
 import com.shangban.gogogo.utils.GoUtils;
 
 import java.util.Objects;
 
 public class FragmentSettings extends PreferenceFragmentCompat {
-
-    private final ActivityResultLauncher<Intent> vpnLauncher =
-            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
-                if (result.getResultCode() == MainActivity.RESULT_OK) {
-                    startVpnService();
-                } else {
-                    Toast.makeText(getContext(), "VPN 授权被拒绝", Toast.LENGTH_SHORT).show();
-                }
-            });
 
     // Set a non-empty decimal EditTextPreference
     private void setupDecimalEditTextPreference(EditTextPreference preference) {
@@ -108,37 +93,6 @@ public class FragmentSettings extends PreferenceFragmentCompat {
 
         EditTextPreference pfLonOffset = findPreference("setting_lon_max_offset");
         setupDecimalEditTextPreference(pfLonOffset);
-
-        // VPN 启动按钮
-        Preference pfVpnStart = findPreference("proxy_start");
-        if (pfVpnStart != null) {
-            pfVpnStart.setOnPreferenceClickListener(preference -> {
-                // 检查 VPN 权限
-                Intent vpnIntent = VpnService.prepare(getContext());
-                if (vpnIntent != null) {
-                    // 需要用户授权
-                    try {
-                        vpnLauncher.launch(vpnIntent);
-                    } catch (Exception e) {
-                        Toast.makeText(getContext(), "无法启动 VPN 授权", Toast.LENGTH_LONG).show();
-                    }
-                } else {
-                    // 已有权限，直接启动
-                    startVpnService();
-                }
-                return true;
-            });
-        }
-    }
-
-    private void startVpnService() {
-        Intent intent = new Intent(getContext(), ProxyVpnService.class);
-        try {
-            getContext().startForegroundService(intent);
-            Toast.makeText(getContext(), "VPN 已启动", Toast.LENGTH_SHORT).show();
-        } catch (Exception e) {
-            Toast.makeText(getContext(), "VPN 启动失败: " + e.getMessage(), Toast.LENGTH_LONG).show();
-        }
     }
 
 }

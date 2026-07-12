@@ -481,10 +481,6 @@ public class MainActivity extends BaseActivity {
             else if (id == R.id.nav_autoclick) {
                 startAutoClickSequence();
             }
-            else if (id == R.id.nav_proxy) {
-                Intent intent = new Intent(MainActivity.this, ProxyManagerActivity.class);
-                startActivity(intent);
-            }
             DrawerLayout drawer = findViewById(R.id.drawer_layout);
             drawer.closeDrawer(GravityCompat.START);
 

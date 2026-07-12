@@ -80,13 +80,6 @@
     <string name="setting_author">开发者</string>
     <string name="setting_group_sys">系统</string>
 
-    <!-- VPN 代理 -->
-    <string name="setting_group_vpn">IP 代理</string>
-    <string name="setting_vpn_proxy_host">代理服务器地址</string>
-    <string name="setting_vpn_proxy_port">代理服务器端口</string>
-    <string name="setting_vpn_enable">启动 VPN</string>
-    <string name="setting_vpn_enable_summary">通过代理转发流量，模拟成都 IP</string>
-
     <!-- 历史记录页面 -->
     <string name="history_expiration">7</string>
     <string name="history_location_default_name">地图位置</string>

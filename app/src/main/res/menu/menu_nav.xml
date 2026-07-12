@@ -48,10 +48,6 @@
                 android:id="@+id/nav_autoclick"
                 android:icon="@drawable/ic_menu_upgrade"
                 android:title="游戏连点" />
-            <item
-                android:id="@+id/nav_proxy"
-                android:icon="@drawable/ic_menu_upgrade"
-                android:title="IP代理" />
         </menu>
     </item>
 
