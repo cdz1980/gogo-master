@@ -27,11 +27,16 @@ public class LocationController {
     private final ServiceConnection mConnection;
     private final SharedPreferences prefs;
     private static final String DEFAULT_ALTITUDE = "55.0";
+    private Callback mCallback;
 
     public interface Callback {
         void onStart();
         void onStop();
         void onLocationChanged(double lng, double lat);
+    }
+
+    public void setCallback(Callback cb) {
+        this.mCallback = cb;
     }
 
     public LocationController(MainActivity activity) {
@@ -68,10 +73,25 @@ public class LocationController {
 
     // ==================== 按钮点击处理 ====================
 
+    /** 安全提示：v 为 null（如广播触发）时用 Toast 兜底，避免 Snackbar 崩溃 */
+    private void showMessage(View v, String msg) {
+        try {
+            if (v != null) {
+                Snackbar.make(v, msg, Snackbar.LENGTH_LONG).setAction("Action", null).show();
+            } else {
+                android.widget.Toast.makeText(activity, msg, android.widget.Toast.LENGTH_LONG).show();
+            }
+        } catch (Exception e) {
+            // Snackbar 找不到父容器时兜底为 Toast
+            try {
+                android.widget.Toast.makeText(activity, msg, android.widget.Toast.LENGTH_LONG).show();
+            } catch (Exception ignored) {}
+        }
+    }
+
     public void onClick(View v) {
         if (!GoUtils.isNetworkAvailable(activity)) {
-            Snackbar.make(v, "当前无网络连接，地图可能无法显示（GPS 模拟继续）", Snackbar.LENGTH_LONG)
-                    .setAction("Action", null).show();
+            showMessage(v, "当前无网络连接，地图可能无法显示（GPS 模拟继续）");
         }
 
         if (!GoUtils.isGpsOpened(activity)) {
@@ -87,8 +107,7 @@ public class LocationController {
         if (isMockServStart) {
             if (MainActivity.mMarkLatLngMap == null) {
                 stopGoLocation();
-                Snackbar.make(v, "模拟位置已终止", Snackbar.LENGTH_LONG)
-                        .setAction("Action", null).show();
+                showMessage(v, "模拟位置已终止");
             } else {
                 // 传送到新位置
                 double[] latLng = MapUtils.bd2wgs(
@@ -102,8 +121,7 @@ public class LocationController {
                 if (mServiceBinder != null) {
                     mServiceBinder.setPosition(latLng[0], latLng[1], alt);
                 }
-                Snackbar.make(v, "已传送到新位置", Snackbar.LENGTH_LONG)
-                        .setAction("Action", null).show();
+                showMessage(v, "已传送到新位置");
                 recordAndClearMark();
             }
         } else {
@@ -111,12 +129,10 @@ public class LocationController {
                 GoUtils.showEnableMockLocationDialog(activity);
             } else {
                 if (MainActivity.mMarkLatLngMap == null) {
-                    Snackbar.make(v, "请先点击地图位置或者搜索位置", Snackbar.LENGTH_LONG)
-                            .setAction("Action", null).show();
+                    showMessage(v, "请先点击地图位置或者搜索位置");
                 } else {
                     startGoLocation();
-                    Snackbar.make(v, "模拟位置已启动", Snackbar.LENGTH_LONG)
-                            .setAction("Action", null).show();
+                    showMessage(v, "模拟位置已启动");
                     activity.recordCurrentLocation(
                             MainActivity.mMarkLatLngMap.longitude,
                             MainActivity.mMarkLatLngMap.latitude);
@@ -156,12 +172,14 @@ public class LocationController {
         isMockServStart = true;
 
         activity.sendBroadcast(new Intent(MainActivity.ACTION_START_MOCK_LOCATION));
+        if (mCallback != null) mCallback.onStart();
     }
 
     private void stopGoLocation() {
         unbindAndStopService();
 
         activity.sendBroadcast(new Intent(MainActivity.ACTION_STOP_MOCK_LOCATION));
+        if (mCallback != null) mCallback.onStop();
     }
 
     // 从偏好读取模拟高度，集中处理默认值与类型转换（消除两处重复）

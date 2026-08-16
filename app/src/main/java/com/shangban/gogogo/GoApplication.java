@@ -13,7 +13,7 @@ import com.elvishew.xlog.XLog;
 import com.elvishew.xlog.printer.ConsolePrinter;
 import com.elvishew.xlog.printer.Printer;
 import com.elvishew.xlog.printer.file.FilePrinter;
-import com.elvishew.xlog.printer.file.backup.NeverBackupStrategy;
+import com.elvishew.xlog.printer.file.backup.FileSizeBackupStrategy;
 import com.elvishew.xlog.printer.file.clean.FileLastModifiedCleanStrategy;
 import com.elvishew.xlog.printer.file.naming.ChangelessFileNameGenerator;
 
@@ -23,6 +23,7 @@ public class GoApplication extends Application {
     public static final String APP_NAME = "GoGoGo";
     public static final String LOG_FILE_NAME = APP_NAME + ".log";
     private static final long MAX_TIME = 1000 * 60 * 60 * 24 * 3; // 3 days
+    private static final long MAX_FILE_SIZE = 2 * 1024 * 1024; // 单文件超过 2MB 即备份滚动，避免无限增大
 
     @Override
     public void onCreate() {
@@ -50,6 +51,11 @@ public class GoApplication extends Application {
     private void initXlog() {
         File logPath = getExternalFilesDir("Logs");
         if (logPath != null) {
+            // 兜底：清掉上一版本可能遗留的超大日志（防止单文件再次膨胀到上百 MB）
+            File currentLog = new File(logPath, LOG_FILE_NAME);
+            if (currentLog.exists() && currentLog.length() > MAX_FILE_SIZE) {
+                currentLog.delete();
+            }
             LogConfiguration config = new LogConfiguration.Builder()
                     .logLevel(LogLevel.ALL)
                     .tag(APP_NAME)                                         // 指定 TAG，默认为 "X-LOG"
@@ -73,7 +79,7 @@ public class GoApplication extends Application {
             Printer filePrinter = new FilePrinter                           // 打印日志到文件的打印器
                     .Builder(logPath.getPath())                             // 指定保存日志文件的路径
                     .fileNameGenerator(new ChangelessFileNameGenerator(LOG_FILE_NAME))         // 指定日志文件名生成器，默认为 ChangelessFileNameGenerator("log")
-                    .backupStrategy(new NeverBackupStrategy())              // 指定日志文件备份策略，默认为 FileSizeBackupStrategy(1024 * 1024)
+                    .backupStrategy(new FileSizeBackupStrategy(MAX_FILE_SIZE))   // 超过阈值即备份滚动，防止单文件无限增大
                     .cleanStrategy(new FileLastModifiedCleanStrategy(MAX_TIME))     // 指定日志文件清除策略，默认为 NeverCleanStrategy()
                     .build();
             XLog.init(config, consolePrinter, filePrinter);

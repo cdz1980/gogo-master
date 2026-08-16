@@ -123,6 +123,15 @@
         android:layout_marginBottom="3dp"/>
 
     <Button
+        android:id="@+id/btn_record_skip"
+        android:layout_width="match_parent"
+        android:layout_height="35dp"
+        android:text="记录跳过"
+        android:textSize="11sp"
+        android:background="@drawable/button_bg_purple"
+        android:layout_marginBottom="3dp"/>
+
+    <Button
         android:id="@+id/btn_close"
         android:layout_width="match_parent"
         android:layout_height="35dp"

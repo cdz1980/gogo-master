@@ -32,6 +32,7 @@ import android.widget.Toast;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import androidx.preference.PreferenceManager;
 
+import com.elvishew.xlog.XLog;
 import com.shangban.gogogo.MainActivity;
 import com.shangban.gogogo.R;
 import com.shangban.gogogo.utils.GoUtils;
@@ -382,6 +383,70 @@ public class AutoClickService extends AccessibilityService {
         // 初始隐藏录制相关按钮
         if (btnRecordPoint != null) btnRecordPoint.setVisibility(View.GONE);
         if (btnFinishRecord != null) btnFinishRecord.setVisibility(View.GONE);
+
+        // ===== 记录跳过按钮 =====
+        Button btnRecordSkip = floatingView.findViewById(R.id.btn_record_skip);
+        if (btnRecordSkip != null) {
+            btnRecordSkip.setOnClickListener(v -> {
+                if (isSkipRecordMode) {
+                    // 第二次点击：保存当前瞄准器位置
+                    saveSkipPosition();
+                } else {
+                    // 第一次点击：进入记录模式
+                    enterSkipRecordMode();
+                }
+            });
+        }
+    }
+
+    // ===== 跳过位置记录 =====
+
+    private boolean isSkipRecordMode = false;
+
+    private void enterSkipRecordMode() {
+        isSkipRecordMode = true;
+        // 显示瞄准器并解锁
+        if (clickIndicator != null) {
+            clickIndicator.setVisibility(View.VISIBLE);
+            unlockIndicator();
+        }
+        Button btnRecordSkip = floatingView.findViewById(R.id.btn_record_skip);
+        if (btnRecordSkip != null) {
+            btnRecordSkip.setText("确认保存");
+        }
+        showTemporaryMessage("将瞄准器拖到跳过按钮上，点'确认保存'");
+        Toast.makeText(this, "将瞄准器移到跳过按钮位置，然后点'确认保存'", Toast.LENGTH_LONG).show();
+    }
+
+    private void saveSkipPosition() {
+        isSkipRecordMode = false;
+        // 恢复按钮文字
+        Button btnRecordSkip = floatingView.findViewById(R.id.btn_record_skip);
+        if (btnRecordSkip != null) {
+            btnRecordSkip.setText("记录跳过");
+        }
+        // 锁定瞄准器
+        lockIndicator();
+        // 获取当前瞄准器位置
+        int x = clickPoint.x;
+        int y = clickPoint.y;
+        // 取当前前台 App 包名（从 AdSkipHelper 获取最近处理过的包）
+        String pkg = "";
+        if (adSkipHelper != null) {
+            pkg = adSkipHelper.getLastProcessedPackage();
+        }
+        if (pkg == null || pkg.isEmpty()) {
+            showTemporaryMessage("未检测到前台 App，请在目标 App 打开后再试");
+            Toast.makeText(this, "未检测到前台 App", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // 保存到规则
+        if (adSkipRules != null) {
+            adSkipRules.saveSkipPosition(pkg, x, y);
+            showTemporaryMessage("已保存 " + pkg + " 跳过位置 (" + x + "," + y + ")");
+            Toast.makeText(this, "已保存 " + pkg + " 跳过位置", Toast.LENGTH_SHORT).show();
+            XLog.i("AutoClickService: saved skip position for " + pkg + " = (" + x + "," + y + ")");
+        }
     }
 
     // 设置瞄准器是否可触摸（锁定=不可触摸，解锁=可触摸），消除 lock/unlock 的重复 flags 设置

@@ -14,6 +14,7 @@ import android.graphics.Typeface;
 import android.os.Build;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -41,7 +42,22 @@ public class ImageWatermarkHelper {
         if (originalBitmap == null) {
             throw new IOException("无法解码图片文件");
         }
+        return drawWatermark(originalBitmap, dynamicAddress);
+    }
 
+    /**
+     * 从输入流解码并添加水印（避免依赖 DATA 列查询真实路径）
+     */
+    public Bitmap addCustomWatermark(InputStream in, String dynamicAddress) throws IOException {
+        Bitmap originalBitmap = BitmapFactory.decodeStream(in);
+        if (originalBitmap == null) {
+            throw new IOException("无法解码图片流");
+        }
+        return drawWatermark(originalBitmap, dynamicAddress);
+    }
+
+    /** 在已解码的位图上绘制水印（公共逻辑） */
+    private Bitmap drawWatermark(Bitmap originalBitmap, String dynamicAddress) {
         Bitmap mutableBitmap = originalBitmap.copy(Bitmap.Config.ARGB_8888, true);
         originalBitmap.recycle();
         Canvas canvas = new Canvas(mutableBitmap);

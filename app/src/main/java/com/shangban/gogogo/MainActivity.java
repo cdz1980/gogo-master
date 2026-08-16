@@ -109,6 +109,7 @@ import org.json.JSONObject;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -176,6 +177,15 @@ public class MainActivity extends BaseActivity {
     static BaiduMap mBaiduMap = null;
     static LatLng mMarkLatLngMap = new LatLng(36.547743718042415, 117.07018449827267); // 当前标记的地图点
     private static String mMarkName = null;
+    // 用户设置的定位位置的城市（搜索/逆编码时记录，用于水印）
+    private static String mMarkCity = "成都市";
+    // 模拟定位生效的坐标（点击模拟定位按钮后定格，作为最终依据）
+    private static LatLng mMockLatLng = null;
+    // 模拟定位生效的地址名称与城市（启动模拟定位时定格）
+    private static String mMockName = null;
+    private static String mMockCity = "成都市";
+    // 模拟定位是否运行中
+    private static boolean mMockActive = false;
     private GeoCoder mGeoCoder;
     private SensorController mSensorController;
     /************** 定位 *****************/
@@ -265,6 +275,34 @@ public class MainActivity extends BaseActivity {
         // faBtnStart 点击由 LocationController 处理
         findViewById(R.id.faBtnStart).setOnClickListener(v -> mLocationController.onClick(v));
 
+        // 监听模拟定位启停，定格"模拟定位生效坐标"
+        mLocationController.setCallback(new LocationController.Callback() {
+            @Override
+            public void onStart() {
+                // 以最后标记的点（或锁定坐标）作为模拟定位生效位置
+                if (sLocationLocked) {
+                    mMockLatLng = new LatLng(LOCKED_LATITUDE, LOCKED_LONGITUDE);
+                    mMockName = "东城印象C区";
+                    mMockCity = "成都市";
+                } else if (mMarkLatLngMap != null) {
+                    mMockLatLng = mMarkLatLngMap;
+                    mMockName = (mMarkName != null && !mMarkName.isEmpty()) ? mMarkName : address;
+                    mMockCity = (mMarkCity != null && !mMarkCity.isEmpty()) ? mMarkCity : city;
+                }
+                mMockActive = true;
+                updateLocationDisplay();
+            }
+
+            @Override
+            public void onStop() {
+                mMockActive = false;
+                updateLocationDisplay();
+            }
+
+            @Override
+            public void onLocationChanged(double lng, double lat) {}
+        });
+
         initStoreHistory();
 
         initSearchView();
@@ -282,6 +320,9 @@ public class MainActivity extends BaseActivity {
             }
         };
         registerReceiver(mStopMockRcv, new IntentFilter(ACTION_STOP_MOCK_LOCATION));
+
+        // 初始化主界面的当前定位显示
+        updateLocationDisplay();
     }
 
     @Override
@@ -453,6 +494,7 @@ public class MainActivity extends BaseActivity {
                 sLocationLocked = !sLocationLocked;
                 DrawerLayout drawer = findViewById(R.id.drawer_layout);
                 Snackbar.make(drawer, sLocationLocked ? "已锁定定位" : "已解锁定位", Snackbar.LENGTH_SHORT).show();
+                updateLocationDisplay();
 
             }else if (id == R.id.nav_photo) {
                 openGalleryForMultipleSelection();
@@ -480,23 +522,13 @@ public class MainActivity extends BaseActivity {
             return;
         }
 
-        try {
-            // 直接指定小米相册包名（HyperOS系统验证有效）
-            Intent intent = new Intent(Intent.ACTION_PICK);
-            intent.setType("image/*");
-            intent.setPackage("com.miui.gallery"); // 关键修改点
-            intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-            imagePickerLauncher.launch(intent);
-
-        } catch (ActivityNotFoundException e) {
-            // 如果小米相册未安装，回退到系统选择器（备选方案）
-            Intent fallbackIntent = new Intent(Intent.ACTION_GET_CONTENT);
-            fallbackIntent.setType("image/*");
-            fallbackIntent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-
-            Intent chooser = Intent.createChooser(fallbackIntent, "选择图片");
-            imagePickerLauncher.launch(chooser);
-        }
+        // 统一使用系统选择器（所有 Android 版本/品牌都可靠支持多选），
+        // 避免指定品牌相册包名时因 Activity 不匹配导致拉起失败卡住
+        Intent fallbackIntent = new Intent(Intent.ACTION_GET_CONTENT);
+        fallbackIntent.setType("image/*");
+        fallbackIntent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        Intent chooser = Intent.createChooser(fallbackIntent, "选择图片");
+        imagePickerLauncher.launch(chooser);
     }
 
     /**
@@ -533,16 +565,24 @@ public class MainActivity extends BaseActivity {
 
 
     private void handleSelectedImage(Uri uri) {
+        // 处理前先给用户反馈，避免"点了没反应"
+        runOnUiThread(() -> {
+            if (!isFinishing() && !isDestroyed()) {
+                GoUtils.DisplayToast(MainActivity.this, "正在处理图片...");
+            }
+        });
+
         new Thread(() -> {
             try {
-                // ===== 1. 获取原始图片路径 =====
-                String originalPath = queryImageDataColumn(uri);
-                if (originalPath == null || originalPath.isEmpty()) {
-                    throw new IOException("无法获取图片原始路径");
+                // ===== 1. 通过 InputStream 读取原图（不依赖 DATA 列查询，避免 OPPO 等 ROM 阻塞）=====
+                ContentResolver resolver = getContentResolver();
+                Bitmap watermarkedBitmap;
+                try (InputStream in = resolver.openInputStream(uri)) {
+                    if (in == null) throw new IOException("无法打开图片");
+                    watermarkedBitmap = mWatermarkHelper.addCustomWatermark(in, generateWatermarkText());
                 }
 
                 // ===== 2. 通过MediaStore直接保存到公共相册 =====
-                ContentResolver resolver = getContentResolver();
                 ContentValues values = new ContentValues();
                 values.put(MediaStore.Images.Media.DISPLAY_NAME, generateUniqueFileName());
                 values.put(MediaStore.Images.Media.MIME_TYPE, IMAGE_MIME_TYPE);
@@ -553,10 +593,12 @@ public class MainActivity extends BaseActivity {
                 Uri savedUri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
                 if (savedUri == null) throw new IOException("无法创建媒体条目");
 
-                // ===== 3. 添加水印并写入 =====
-                Bitmap watermarkedBitmap = mWatermarkHelper.addCustomWatermark(originalPath, generateWatermarkText());
+                // ===== 3. 写入水印位图 =====
                 try (OutputStream out = resolver.openOutputStream(savedUri)) {
                     watermarkedBitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out);
+                }
+                if (watermarkedBitmap != null && !watermarkedBitmap.isRecycled()) {
+                    watermarkedBitmap.recycle();
                 }
 
                 // ===== 4. 标记写入完成 =====
@@ -596,8 +638,18 @@ public class MainActivity extends BaseActivity {
      * 从Uri获取真实路径（仅Android 15需要）
      */
     private String getPublicPathFromUri(Uri uri) {
-        String path = queryImageDataColumn(uri);
-        return path != null ? path : uri.getPath();
+        // 用超时保护，避免查询 DATA 列在某些 ROM 上长时间阻塞
+        final String[] result = {null};
+        Thread t = new Thread(() -> {
+            try {
+                result[0] = queryImageDataColumn(uri);
+            } catch (Exception ignored) {}
+        });
+        t.start();
+        try {
+            t.join(2000); // 最多等 2 秒
+        } catch (InterruptedException ignored) {}
+        return result[0] != null ? result[0] : uri.getPath();
     }
 
     /** 从 Uri 查询 MediaStore DATA 列（图片真实路径），失败或不存在时返回 null */
@@ -614,12 +666,36 @@ public class MainActivity extends BaseActivity {
     }
 
     /**
-     * 生成水印文本（保持原有逻辑）
+     * 生成水印文本
+     * 若模拟定位已启动，以模拟定位生效坐标（mMockLatLng）逆编码为准；
+     * 否则以最后设置的定位位置（mMarkName + mMarkCity）为准
      */
     private String generateWatermarkText() {
-        return sLocationLocked
-                ? "东城印象C区 · 成都市"
-                : (address + " · " + city);
+        // 模拟定位已启动：以启动时定格的模拟定位位置为准
+        if (mMockActive) {
+            String name = (mMockName != null && !mMockName.isEmpty()) ? mMockName : "东城印象C区";
+            String cityText = (mMockCity != null && !mMockCity.isEmpty()) ? mMockCity : "成都市";
+            return name + " · " + cityText;
+        }
+        // 未启动模拟定位：跟随最后操作（搜索/点地图）
+        if (sLocationLocked) {
+            return "东城印象C区 · 成都市";
+        }
+        String name = (mMarkName != null && !mMarkName.isEmpty()) ? mMarkName : address;
+        String cityText = (mMarkCity != null && !mMarkCity.isEmpty()) ? mMarkCity : city;
+        return name + " · " + cityText;
+    }
+
+    /** 更新主界面上的当前定位地址显示 */
+    private void updateLocationDisplay() {
+        runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            TextView tvLoc = findViewById(R.id.tv_current_location);
+            if (tvLoc != null) {
+                String prefix = mMockActive ? "模拟定位：" : "当前定位：";
+                tvLoc.setText(prefix + generateWatermarkText());
+            }
+        });
     }
 
 
@@ -907,7 +983,9 @@ public class MainActivity extends BaseActivity {
 
                         String firstPoiName = firstPoi.getName();
                         city = String.valueOf(firstPoi.getCity());
+                        mMarkCity = city;
                         address=firstPoiName;
+                        mMarkName = firstPoiName;
                         String firstAddress = firstPoi.getAddress();
                         etSearch.setText(firstPoiName);
                         etSearch.setSelection(etSearch.getText().length());
@@ -919,6 +997,8 @@ public class MainActivity extends BaseActivity {
                         mBaiduMap.showInfoWindow(mInfoWindow);
                     }
 
+                    // 逆编码成功后更新主界面的当前定位显示
+                    updateLocationDisplay();
 
                 }
             }
@@ -945,8 +1025,6 @@ public class MainActivity extends BaseActivity {
                     double longitude = bdLocation.getLongitude();
                     int locType = bdLocation.getLocType();
 
-                    XLog.i("定位状态: " + locType + ", 坐标: " + latitude + ", " + longitude);
-
                     // 只有定位成功且坐标有效时才处理
                     if ((locType == BDLocation.TypeGpsLocation || locType == BDLocation.TypeNetWorkLocation)
                             && latitude != 0.0 && longitude != 0.0) {
@@ -968,11 +1046,9 @@ public class MainActivity extends BaseActivity {
                             MapStatus.Builder builder = new MapStatus.Builder();
                             builder.target(mMarkLatLngMap).zoom(MAP_ZOOM_LEVEL);
                             mBaiduMap.animateMapStatus(MapStatusUpdateFactory.newMapStatus(builder.build()));
-
-                            XLog.i("首次定位成功: " + latitude + ", " + longitude);
                         }
                     } else {
-                        XLog.i("定位中或定位失败，状态码: " + locType);
+                        // 定位失败时不输出日志
                     }
                 }
                 /**
@@ -987,7 +1063,7 @@ public class MainActivity extends BaseActivity {
                  */
                 @Override
                 public void onLocDiagnosticMessage(int locType, int diagnosticType, String diagnosticMessage) {
-                    XLog.i("Baidu ERROR: " + locType + "-" + diagnosticType + "-" + diagnosticMessage);
+                    // 定位诊断信息不再输出日志
                 }
             });
             LocationClientOption locationOption = getLocationClientOption();
@@ -1095,6 +1171,7 @@ public class MainActivity extends BaseActivity {
 
                             MapStatusUpdate mapstatusupdate = MapStatusUpdateFactory.newLatLng(mMarkLatLngMap);
                             mBaiduMap.setMapStatus(mapstatusupdate);
+                            updateLocationDisplay();
 
                             dialog.dismiss();
                         }
@@ -1131,6 +1208,7 @@ public class MainActivity extends BaseActivity {
         etSearch.setText(name);
         etSearch.setSelection(etSearch.getText().length());
         markMap();
+        updateLocationDisplay();
         return MapUtils.bd2wgs(dLng, dLat);
     }
 
@@ -1318,8 +1396,14 @@ public class MainActivity extends BaseActivity {
             String name = ((TextView) view.findViewById(R.id.poi_name)).getText().toString();
             double[] latLng = focusOnLocation(lng, lat, name);
 
-            //搜索历史 插表参数
+            // 记录定位位置的城市（description 形如 "成都市 成华区"，取第一段）
             String description = ((TextView) view.findViewById(R.id.poi_address)).getText().toString();
+            String firstCity = description != null ? description.trim().split("\\s+")[0] : null;
+            if (firstCity != null && !firstCity.isEmpty()) {
+                mMarkCity = firstCity;
+            }
+
+            //搜索历史 插表参数
             DataBaseHistorySearch.saveHistorySearch(mSearchHistoryDB,
                     buildSearchResultValues(name, description, lng, lat, latLng));
             mSearchLayout.setVisibility(View.INVISIBLE);
@@ -1337,6 +1421,12 @@ public class MainActivity extends BaseActivity {
                 String lng = ((TextView) view.findViewById(R.id.search_longitude)).getText().toString();
                 String lat = ((TextView) view.findViewById(R.id.search_latitude)).getText().toString();
                 double[] latLng = focusOnLocation(lng, lat, searchKey);
+
+                // 记录定位位置的城市（searchDescription 形如 "成都市 成华区"）
+                String[] cityParts = searchDescription != null ? searchDescription.trim().split("\\s+") : new String[0];
+                if (cityParts.length > 0 && !cityParts[0].isEmpty()) {
+                    mMarkCity = cityParts[0];
+                }
 
                 //设置列表不可见
                 mHistoryLayout.setVisibility(View.INVISIBLE);

@@ -34,7 +34,6 @@ import java.lang.reflect.Field;
 import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
 
-import com.elvishew.xlog.XLog;
 import com.shangban.gogogo.MainActivity;
 import com.shangban.gogogo.R;
 import com.shangban.gogogo.joystick.JoyStick;
@@ -247,7 +246,6 @@ public class ServiceGo extends Service {
                         sendEmptyMessage(HANDLER_MSG_ID);
                     }
                 } catch (InterruptedException e) {
-                    XLog.e("SERVICEGO: ERROR - handleMessage");
                     Thread.currentThread().interrupt();
                 }
             }
@@ -407,7 +405,7 @@ public class ServiceGo extends Service {
                 mLocManager.removeTestProvider(provider);
             }
         } catch (Exception e) {
-            XLog.e("SERVICEGO: ERROR - removeTestProvider " + provider);
+            // 模拟定位 provider 操作失败不影响主流程
         }
     }
 
@@ -423,7 +421,7 @@ public class ServiceGo extends Service {
                 mLocManager.setTestProviderEnabled(provider, true);
             }
         } catch (Exception e) {
-            XLog.e("SERVICEGO: ERROR - addTestProvider " + provider);
+            // 模拟定位 provider 操作失败不影响主流程
         }
     }
 
@@ -572,7 +570,7 @@ public class ServiceGo extends Service {
             // 每次更新位置时，同时注入NMEA数据（让应用能监听到卫星信号）
             injectNmeaSentences();
         } catch (Exception e) {
-            XLog.e("SERVICEGO: ERROR - setLocationGPS");
+            // GPS 模拟注入失败不影响主流程
         }
     }
 
@@ -599,7 +597,7 @@ public class ServiceGo extends Service {
 
             mLocManager.setTestProviderLocation(LocationManager.NETWORK_PROVIDER, loc);
         } catch (Exception e) {
-            XLog.e("SERVICEGO: ERROR - setLocationNetwork");
+            // Network 模拟注入失败不影响主流程
         }
     }
 
